@@ -1,46 +1,89 @@
 import 'package:flutter/material.dart';
 
-/// Flurre design tokens and theme configuration.
+import 'app_colors.dart';
+import 'app_dimensions.dart';
+
+/// Flurre Material 3 theme factory.
 ///
-/// The app defaults to dark mode. Light mode is provided as a fallback
-/// and will be refined in the design-system phase.
+/// All raw colour, radius, and sizing values come from [FlurreColors] and
+/// [FlurreDimensions]; nothing is hardcoded here.
 abstract final class FlurreTheme {
-  // Brand colours
-  static const Color primary = Color(0xFF7B5CF0);
-  static const Color primaryContainer = Color(0xFF4A3291);
-
-  // Dark palette
-  static const Color darkBackground = Color(0xFF0F0F17);
-  static const Color darkSurface = Color(0xFF1A1A2E);
-  static const Color darkSurfaceVariant = Color(0xFF242438);
-
   static ThemeData dark() {
-    final base = ColorScheme.dark(
-      primary: primary,
-      primaryContainer: primaryContainer,
-      surface: darkSurface,
-      onSurface: const Color(0xFFE8E8F0),
-      onSurfaceVariant: const Color(0xFFAAABC0),
-      outline: const Color(0xFF3A3A55),
+    const scheme = ColorScheme.dark(
+      primary: FlurreColors.primary,
+      primaryContainer: FlurreColors.primaryDark,
+      surface: FlurreColors.surface,
+      onSurface: FlurreColors.textPrimary,
+      onSurfaceVariant: FlurreColors.textSecondary,
+      outline: FlurreColors.border,
+      error: FlurreColors.error,
     );
 
     return ThemeData(
       useMaterial3: true,
       brightness: Brightness.dark,
-      colorScheme: base,
-      scaffoldBackgroundColor: darkBackground,
-      navigationBarTheme: NavigationBarThemeData(
-        backgroundColor: darkSurface,
+      colorScheme: scheme,
+      scaffoldBackgroundColor: FlurreColors.background,
+
+      // Navigation bar (narrow / mobile)
+      navigationBarTheme: const NavigationBarThemeData(
+        backgroundColor: FlurreColors.surface,
         surfaceTintColor: Colors.transparent,
-        indicatorColor: primary.withAlpha(51), // ~20% opacity
-        labelTextStyle: WidgetStateProperty.all(
-          const TextStyle(fontSize: 11, fontWeight: FontWeight.w500),
+        indicatorColor: FlurreColors.primarySubtle,
+        labelTextStyle: WidgetStatePropertyAll(
+          TextStyle(fontSize: 11, fontWeight: FontWeight.w500),
         ),
       ),
+
+      // Navigation rail (wide / desktop)
+      navigationRailTheme: const NavigationRailThemeData(
+        backgroundColor: FlurreColors.surface,
+        selectedIconTheme:
+            IconThemeData(color: FlurreColors.primary),
+        selectedLabelTextStyle: TextStyle(
+          color: FlurreColors.primary,
+          fontWeight: FontWeight.w600,
+        ),
+        unselectedIconTheme:
+            IconThemeData(color: FlurreColors.textSecondary),
+        unselectedLabelTextStyle:
+            TextStyle(color: FlurreColors.textSecondary),
+        indicatorColor: FlurreColors.primarySubtle,
+      ),
+
       appBarTheme: const AppBarTheme(
-        backgroundColor: darkBackground,
+        backgroundColor: FlurreColors.background,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
+      ),
+
+      dividerTheme: const DividerThemeData(
+        color: FlurreColors.border,
+        thickness: 1,
+      ),
+
+      cardTheme: CardThemeData(
+        color: FlurreColors.surfaceVariant,
+        elevation: 0,
+        shape: RoundedRectangleBorder(
+          borderRadius:
+              BorderRadius.circular(FlurreDimensions.radiusMD),
+        ),
+      ),
+
+      filledButtonTheme: const FilledButtonThemeData(
+        style: ButtonStyle(
+          backgroundColor:
+              WidgetStatePropertyAll(FlurreColors.primary),
+          foregroundColor:
+              WidgetStatePropertyAll(Colors.white),
+        ),
+      ),
+
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(
+          foregroundColor: FlurreColors.primary,
+        ),
       ),
     );
   }
@@ -49,7 +92,8 @@ abstract final class FlurreTheme {
     return ThemeData(
       useMaterial3: true,
       brightness: Brightness.light,
-      colorScheme: ColorScheme.fromSeed(seedColor: primary),
+      colorScheme:
+          ColorScheme.fromSeed(seedColor: FlurreColors.primary),
     );
   }
 }
