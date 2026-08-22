@@ -18,6 +18,10 @@ analyzer:
     - windows/**
     - macos/**
     - linux/**
+    # Exclude Dart code-generation outputs — warnings in generated files
+    # are not actionable and must be addressed upstream (drift_dev, json_serializable, etc.).
+    - "**/*.g.dart"
+    - "**/*.freezed.dart"
 
 linter:
   # The lint rules applied to this project can be customized in the
