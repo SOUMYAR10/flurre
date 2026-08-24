@@ -1,20 +1,13 @@
-import '../recommendation.dart';
+import '../media.dart';
 import 'provider_identity.dart';
 
-/// Contract for a provider that supplies recommendation data.
-///
-/// Implementations must only use legitimately accessible data from the
-/// provider's public interface.
-abstract class RecommendationProvider implements ProviderIdentity {
-  /// Retrieve currently trending titles.
-  Future<List<Recommendation>> getTrending();
+/// Contract for providers that supply recommendation and discovery lists.
+abstract interface class RecommendationProvider {
+  ProviderIdentity get identity;
 
-  /// Retrieve popular titles.
-  Future<List<Recommendation>> getPopular();
-
-  /// Retrieve recommendations, optionally contextualized to a media item.
-  ///
-  /// If [forMediaId] is a Flurre-internal media ID, the provider may
-  /// use its own mapped identifier to retrieve related content.
-  Future<List<Recommendation>> getRecommended({String? forMediaId});
+  Future<List<Media>> getTrending({int limit = 20});
+  Future<List<Media>> getPopular({int limit = 20});
+  Future<List<Media>> getSeasonal({int limit = 20});
+  Future<List<Media>> getRecommended({int limit = 20});
+  Future<List<Media>> getRecentlyUpdated({int limit = 20});
 }

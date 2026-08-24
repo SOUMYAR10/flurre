@@ -1,18 +1,31 @@
-import '../episode.dart';
-import '../media.dart';
-import '../media_source.dart';
 import 'provider_identity.dart';
 
-/// Contract for a provider that can locate available sources for media
-/// or episodes.
-///
-/// A [SourceProvider] returns [MediaSource] records describing available
-/// sources. It does NOT return playback URLs, perform scraping, or bypass
-/// access controls. The playback layer resolves stream details separately.
-abstract class SourceProvider implements ProviderIdentity {
-  /// Find available sources for a logical [Media] item.
-  Future<List<MediaSource>> findSources(Media media);
+/// A playback source discovered for a media item.
+class PlaybackSource {
+  const PlaybackSource({
+    required this.providerId,
+    required this.providerMediaId,
+    required this.episodeNumber,
+    required this.url,
+    this.quality,
+    this.language,
+  });
 
-  /// Find available sources for a specific [Episode].
-  Future<List<MediaSource>> findEpisodeSources(Episode episode);
+  final String providerId;
+  final String providerMediaId;
+  final int episodeNumber;
+  final String url;
+  final String? quality;
+  final String? language;
+}
+
+/// Contract for providers that discover playback sources.
+abstract interface class SourceProvider {
+  ProviderIdentity get identity;
+
+  /// Returns available playback sources for a given episode.
+  Future<List<PlaybackSource>> getSources(
+    String providerMediaId,
+    int episodeNumber,
+  );
 }

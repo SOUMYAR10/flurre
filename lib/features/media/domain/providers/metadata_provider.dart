@@ -1,29 +1,19 @@
 import '../media.dart';
-import '../provider_id.dart';
-import '../search_result.dart';
 import 'provider_identity.dart';
 
-/// Contract for a provider that supplies media metadata.
-///
-/// Implementations live in the data layer and must not expose
-/// provider-specific DTOs through this interface.
-///
-/// A provider may implement a subset of operations; callers should check
-/// [capabilities] before invoking optional methods.
-abstract class MetadataProvider implements ProviderIdentity {
-  /// Search for media by a free-text query string.
-  ///
-  /// Returns a list of [SearchResult]s, each preserving the originating
-  /// provider identity for later deduplication.
-  Future<List<SearchResult>> search(String query);
+/// Contract for providers that supply media metadata and search.
+abstract interface class MetadataProvider {
+  /// Identity and capabilities of this provider.
+  ProviderIdentity get identity;
 
-  /// Look up a [Media] item by a known [ProviderId].
+  /// Searches the provider's catalogue for [query].
   ///
-  /// Returns null if the item is not found.
-  Future<Media?> lookupById(ProviderId id);
+  /// Returns an empty list — never throws — when no results are found.
+  /// Must throw an [AppError] subtype on network or parsing failures.
+  Future<List<Media>> search(String query);
 
-  /// Retrieve full metadata for a provider-specific identifier string.
+  /// Retrieves full metadata for a title by its provider-specific ID.
   ///
-  /// Returns null if the item is not found.
-  Future<Media?> getMetadata(String providerSpecificId);
+  /// Returns null when the title is not found.
+  Future<Media?> getMedia(String providerMediaId);
 }

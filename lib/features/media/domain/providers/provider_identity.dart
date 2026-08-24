@@ -1,20 +1,23 @@
 import '../provider_capability.dart';
 
-/// Minimal identity contract that all Flurre provider types satisfy.
+/// Immutable identity and capability contract for all Flurre providers.
 ///
-/// Implementing [ProviderIdentity] allows Flurre to enumerate, display,
-/// and route requests to any provider type uniformly without depending on
-/// its specific role (metadata, episodes, recommendations, or sources).
-///
-/// Callers should check [capabilities] before invoking optional operations
-/// to handle providers that support only a subset of the full API surface.
-abstract class ProviderIdentity {
-  /// Stable, opaque identifier for the provider (e.g. 'anilist', 'mal').
-  String get providerId;
+/// Every provider type ([MetadataProvider], [RecommendationProvider], etc.)
+/// exposes exactly one [ProviderIdentity]. Call sites must query
+/// [capabilities] before invoking optional operations.
+class ProviderIdentity {
+  const ProviderIdentity({
+    required this.providerId,
+    required this.displayName,
+    required this.capabilities,
+  });
 
-  /// Human-readable display name shown in settings and attribution UI.
-  String get displayName;
+  /// Stable, machine-readable identifier — must never change once shipped.
+  final String providerId;
 
-  /// The set of capabilities this provider supports.
-  Set<ProviderCapability> get capabilities;
+  /// Human-readable name shown in settings and diagnostics.
+  final String displayName;
+
+  /// Declared capabilities. No operation outside this set may be called.
+  final Set<ProviderCapability> capabilities;
 }
