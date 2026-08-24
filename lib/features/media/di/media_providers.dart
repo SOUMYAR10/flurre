@@ -1,5 +1,8 @@
+import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../data/providers/anilist/anilist_client.dart';
+import '../data/providers/anilist/anilist_provider.dart';
 import '../domain/services/metadata_search_orchestrator.dart';
 import '../domain/services/provider_registry.dart';
 
@@ -8,10 +11,47 @@ import '../domain/services/provider_registry.dart';
 /// The domain services themselves are pure Dart — Riverpod is used here
 /// only for lifecycle management and dependency injection.
 
+// ── HTTP ─────────────────────────────────────────────────────────────────────
+
+/// Shared [Dio] instance for media feature network calls.
+final mediaDioProvider = Provider<Dio>((ref) {
+  final dio = Dio(BaseOptions(
+    connectTimeout: const Duration(seconds: 15),
+    receiveTimeout: const Duration(seconds: 15),
+    headers: {'Accept': 'application/json'},
+  ));
+  ref.onDispose(dio.close);
+  return dio;
+});
+
+// ── AniList ───────────────────────────────────────────────────────────────────
+
+/// [AnilistClient] wired to the shared Dio instance.
+final anilistClientProvider = Provider<AnilistClient>((ref) {
+  final dio = ref.watch(mediaDioProvider);
+  return AnilistClient(DioAnilistExecutor(dio));
+});
+
+/// [AnilistProvider] — the single AniList implementation used in this app.
+final anilistProviderInstanceProvider = Provider<AnilistProvider>((ref) {
+  return AnilistProvider(ref.watch(anilistClientProvider));
+});
+
+// ── Registry ──────────────────────────────────────────────────────────────────
+
 /// Singleton [ProviderRegistry] for the application lifetime.
-final providerRegistryProvider = Provider<ProviderRegistry>(
-  (ref) => ProviderRegistry(),
-);
+///
+/// All concrete providers are registered here.
+final providerRegistryProvider = Provider<ProviderRegistry>((ref) {
+  final registry = ProviderRegistry();
+  final anilist = ref.watch(anilistProviderInstanceProvider);
+  registry.registerMetadataProvider(anilist);
+  registry.registerRecommendationProvider(anilist);
+  registry.registerEpisodeMetadataProvider(anilist);
+  return registry;
+});
+
+// ── Orchestrator ──────────────────────────────────────────────────────────────
 
 /// [MetadataSearchOrchestrator] wired to the registry.
 ///
