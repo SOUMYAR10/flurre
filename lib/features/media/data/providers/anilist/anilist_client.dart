@@ -109,26 +109,37 @@ class DioAnilistExecutor implements AnilistExecutor {
     Map<String, dynamic>? variables,
   }) async {
     try {
-      final response = await _dio.post<Map<String, dynamic>>(
+      final response = await _dio.post<dynamic>(
         _endpoint,
         data: <String, dynamic>{
           'query': query,
-          ...?variables,
+          'variables': variables,
         },
-        options: Options(headers: {'Content-Type': 'application/json'}),
+        options: Options(
+          headers: {'Content-Type': 'application/json'},
+          // AniList reports GraphQL failures via 4xx/5xx statuses with a
+          // JSON body (e.g. 404 "Not Found.", 400 validation errors);
+          // accept the response and parse the body below instead of
+          // letting Dio throw on the status code alone.
+          validateStatus: (_) => true,
+        ),
       );
 
       final body = response.data;
-      if (body == null) {
-        throw const NetworkError('AniList returned an empty response.');
+      if (body is! Map<String, dynamic>) {
+        throw const NetworkError('AniList returned an invalid response.');
       }
 
       final errors = body['errors'];
-      if (errors != null) {
-        final firstError =
-            (errors as List<dynamic>).firstOrNull as Map<String, dynamic>?;
+      if (errors is List<dynamic> && errors.isNotEmpty) {
+        final firstError = errors.firstOrNull as Map<String, dynamic>?;
         final message =
             firstError?['message'] as String? ?? 'AniList GraphQL error.';
+        // Resource-level "Not Found." (e.g. nonexistent Media id):
+        // surface as absent data so getMedia() can return null.
+        if (response.statusCode == 404 || firstError?['status'] == 404) {
+          return const {};
+        }
         throw NetworkError('AniList: $message');
       }
 

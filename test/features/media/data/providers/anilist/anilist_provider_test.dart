@@ -1,3 +1,7 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
+import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:flurre/core/error/app_error.dart';
@@ -38,6 +42,48 @@ Map<String, dynamic> _pageResponse(List<Map<String, dynamic>> mediaList) => {
 Map<String, dynamic> _mediaResponse(Map<String, dynamic> media) => {
       'Media': media,
     };
+
+/// Dio adapter returning canned responses without touching the network.
+class _StubAdapter implements HttpClientAdapter {
+  _StubAdapter({this.statusCode = 200, this.payload, this.transportError});
+
+  final int statusCode;
+
+  /// JSON-encodable body (or raw String for non-JSON responses).
+  final Object? payload;
+
+  /// When set, [fetch] throws this to simulate transport failure.
+  final DioException? transportError;
+
+  Map<String, dynamic>? lastRequestBody;
+
+  @override
+  Future<ResponseBody> fetch(
+    RequestOptions options,
+    Stream<Uint8List>? requestStream,
+    Future<void>? cancelFuture,
+  ) async {
+    if (transportError != null) throw transportError!;
+    // Capture the request body; the transformer may hand us either the
+    // original map or its serialized JSON form depending on configuration.
+    final rawBody = options.data;
+    lastRequestBody = rawBody is String
+        ? jsonDecode(rawBody) as Map<String, dynamic>
+        : Map<String, dynamic>.from(rawBody! as Map);
+    final content =
+        payload is String ? payload as String : jsonEncode(payload);
+    return ResponseBody.fromString(content, statusCode, headers: {
+      Headers.contentTypeHeader: [Headers.jsonContentType],
+    });
+  }
+
+  @override
+  void close({bool force = false}) {}
+}
+
+/// [AnilistClient] wired to a [_StubAdapter]-backed production executor.
+AnilistClient _clientWith(_StubAdapter adapter) =>
+    AnilistClient(DioAnilistExecutor(Dio()..httpClientAdapter = adapter));
 
 // ── Sample DTO data ────────────────────────────────────────────────────────────
 
@@ -514,6 +560,57 @@ void main() {
       expect(AnilistMapper.toEpisodes(dto), isEmpty);
     });
 
+    test('ignores tail-only airing schedule, falls back to episode count', () {
+      // AniList truncates schedules to the most recent ~25 nodes; a tail
+      // that does not start at episode 1 must not become the episode list.
+      final json = {
+        ..._sampleMediaJson(id: 4, episodes: 12),
+        'airingSchedule': {
+          'nodes': [
+            {'episode': 5, 'airingAt': 1680000000},
+            {'episode': 6, 'airingAt': 1680604800},
+          ],
+        },
+      };
+      final episodes = AnilistMapper.toEpisodes(AnilistMedia.fromJson(json));
+
+      expect(episodes, hasLength(12));
+      expect(episodes.first.episodeNumber, 1);
+      expect(episodes.first.airDate, isNull,
+          reason: 'fallback skeleton episodes carry no air dates');
+    });
+
+    test('tail-only schedule with unknown count returns empty list', () {
+      final json = {
+        ..._sampleMediaJson(id: 4, episodes: null),
+        'airingSchedule': {
+          'nodes': [
+            {'episode': 1123, 'airingAt': 1680000000},
+            {'episode': 1124, 'airingAt': 1680604800},
+          ],
+        },
+      };
+      expect(AnilistMapper.toEpisodes(AnilistMedia.fromJson(json)), isEmpty);
+    });
+
+    test('schedule covering series start is used even with episode 0 nodes', () {
+      // Episode 0 is used by AniList for recap/special airings.
+      final json = {
+        ..._sampleMediaJson(id: 6, episodes: null),
+        'airingSchedule': {
+          'nodes': [
+            {'episode': 1, 'airingAt': 1680000000},
+            {'episode': 0, 'airingAt': 1679900000},
+            {'episode': 2, 'airingAt': 1680604800},
+          ],
+        },
+      };
+      final episodes = AnilistMapper.toEpisodes(AnilistMedia.fromJson(json));
+
+      expect(episodes.map((e) => e.episodeNumber), containsAll([0, 1, 2]));
+      expect(episodes.first.airDate, isNotNull);
+    });
+
     test('episode IDs include provider and episode number', () {
       final dto = AnilistMedia.fromJson(_sampleMediaJson(episodes: 1));
       final episodes = AnilistMapper.toEpisodes(dto);
@@ -789,6 +886,97 @@ void main() {
     test('null airingSchedule is handled', () {
       final dto = AnilistMedia.fromJson(_sampleMediaJson());
       expect(dto.airingSchedule, isNull);
+    });
+  });
+
+  // ── 17. DioAnilistExecutor — real-API HTTP contract ────────────────────────
+
+  group('DioAnilistExecutor — request shape', () {
+    test('sends GraphQL variables nested under "variables" key', () async {
+      // Regression: AniList silently ignores variables flattened into the
+      // top-level body and applies defaults instead.
+      final adapter = _StubAdapter(payload: {
+        'data': {'Page': {'media': []}},
+      });
+      await _clientWith(adapter).searchMedia('cowboy bebop', perPage: 5);
+
+      final body = adapter.lastRequestBody!;
+      expect(body['query'], isA<String>());
+      expect(body['variables'], {
+        'search': 'cowboy bebop',
+        'page': 1,
+        'perPage': 5,
+      });
+      expect(body.containsKey('search'), isFalse);
+      expect(body.containsKey('perPage'), isFalse);
+    });
+  });
+
+  group('DioAnilistExecutor — response/error handling', () {
+    test('404 "Not Found." resolves to empty data (getMedia → null)',
+        () async {
+      final adapter = _StubAdapter(statusCode: 404, payload: {
+        'errors': [
+          {'message': 'Not Found.', 'status': 404},
+        ],
+        'data': {'Media': null},
+      });
+      final media = await _clientWith(adapter).getMedia(99999999);
+      expect(media, isNull);
+    });
+
+    test('400 validation error surfaces the GraphQL message', () async {
+      final adapter = _StubAdapter(statusCode: 400, payload: {
+        'errors': [
+          {
+            'message':
+                'Field "media" argument "sort" requires type MediaSort.',
+            'status': 400,
+          },
+        ],
+        'data': null,
+      });
+      await expectLater(
+        _clientWith(adapter).getTrending(),
+        throwsA(isA<NetworkError>()
+            .having((e) => e.message, 'message', contains('MediaSort'))),
+      );
+    });
+
+    test('HTTP 200 carrying an errors array throws NetworkError', () async {
+      final adapter = _StubAdapter(payload: {
+        'errors': [
+          {'message': 'Something broke.', 'status': 500},
+        ],
+        'data': null,
+      });
+      await expectLater(
+        _clientWith(adapter).getPopular(),
+        throwsA(isA<NetworkError>()
+            .having((e) => e.message, 'message', contains('Something broke.'))),
+      );
+    });
+
+    test('non-JSON body throws NetworkError instead of crashing', () async {
+      final adapter =
+          _StubAdapter(statusCode: 502, payload: '<html>Bad Gateway</html>');
+      await expectLater(
+        _clientWith(adapter).getRecentlyUpdated(),
+        throwsA(isA<NetworkError>()),
+      );
+    });
+
+    test('transport failure wraps DioException as NetworkError', () async {
+      final adapter = _StubAdapter(
+        transportError: DioException(
+          requestOptions: RequestOptions(path: 'https://graphql.anilist.co'),
+          type: DioExceptionType.connectionError,
+        ),
+      );
+      await expectLater(
+        _clientWith(adapter).searchMedia('anything'),
+        throwsA(isA<NetworkError>()),
+      );
     });
   });
 }

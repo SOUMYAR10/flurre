@@ -46,15 +46,24 @@ abstract final class AnilistMapper {
 
   /// Builds [Episode] objects from an [AnilistMedia] DTO.
   ///
-  /// If the DTO has an airing schedule, air dates are preserved.
-  /// If only an episode count is known, bare episodes are generated.
-  /// Returns an empty list when neither is available.
+  /// If the DTO has an airing schedule covering the start of the series,
+  /// air dates are preserved. If only an episode count is known, bare
+  /// episodes are generated. Returns an empty list when neither is available.
   static List<Episode> toEpisodes(AnilistMedia dto) {
     final mediaId = 'anilist:${dto.id}';
     final scheduleNodes = dto.airingSchedule?.nodes ?? [];
 
-    // Prefer airing schedule — it contains real air dates.
-    if (scheduleNodes.isNotEmpty) {
+    // Prefer airing schedule — it contains real air dates — but only when it
+    // covers the series start. AniList reliably provides schedules mainly for
+    // recently-aired media and truncates them to the most recent ~25 nodes,
+    // so a tail-only schedule (e.g. episodes 1123–1147 of a long-running
+    // series) would produce a misleading partial episode list.
+    // ponytail: single-request schedule only; page through airingSchedule
+    // if full air-date history for long-runners ever matters.
+    final minEpisode = scheduleNodes.isEmpty
+        ? null
+        : scheduleNodes.map((n) => n.episode).reduce((a, b) => a < b ? a : b);
+    if (minEpisode != null && minEpisode <= 1) {
       return scheduleNodes.map((node) {
         final airDate = DateTime.fromMillisecondsSinceEpoch(
           node.airingAt * 1000,
