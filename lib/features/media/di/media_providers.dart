@@ -1,8 +1,11 @@
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../data/di/database_providers.dart';
 import '../data/providers/anilist/anilist_client.dart';
 import '../data/providers/anilist/anilist_provider.dart';
+import '../data/repositories/drift_metadata_repository.dart';
+import '../domain/repositories/metadata_repository.dart';
 import '../domain/services/metadata_search_orchestrator.dart';
 import '../domain/services/provider_registry.dart';
 
@@ -63,3 +66,17 @@ final metadataSearchOrchestratorProvider =
     registry: ref.watch(providerRegistryProvider),
   ),
 );
+
+// ── Repositories ──────────────────────────────────────────────────────────────
+
+/// [MetadataRepository] backed by the provider registry and the Drift cache.
+///
+/// Override [appDatabaseProvider] in tests to inject an in-memory database.
+final metadataRepositoryProvider = Provider<MetadataRepository>((ref) {
+  return DriftMetadataRepository(
+    registry: ref.watch(providerRegistryProvider),
+    mediaDao: ref.watch(mediaDaoProvider),
+    seasonDao: ref.watch(seasonDaoProvider),
+    metadataCacheDao: ref.watch(metadataCacheDaoProvider),
+  );
+});
