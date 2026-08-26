@@ -4,6 +4,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../data/di/database_providers.dart';
 import '../data/providers/anilist/anilist_client.dart';
 import '../data/providers/anilist/anilist_provider.dart';
+import '../data/providers/mal/mal_client.dart';
+import '../data/providers/mal/mal_provider.dart';
+import '../data/providers/tenrai/tenrai_client.dart';
+import '../data/providers/tenrai/tenrai_provider.dart';
 import '../data/repositories/drift_metadata_repository.dart';
 import '../data/repositories/drift_recommendation_repository.dart';
 import '../domain/repositories/metadata_repository.dart';
@@ -42,6 +46,33 @@ final anilistProviderInstanceProvider = Provider<AnilistProvider>((ref) {
   return AnilistProvider(ref.watch(anilistClientProvider));
 });
 
+// ── MAL ───────────────────────────────────────────────────────────────────────
+
+final malClientIdProvider = Provider<String>((ref) {
+  return const String.fromEnvironment('MAL_CLIENT_ID', defaultValue: '');
+});
+
+final malClientProvider = Provider<MalClient>((ref) {
+  final dio = ref.watch(mediaDioProvider);
+  final clientId = ref.watch(malClientIdProvider);
+  return MalClient(DioMalExecutor(dio, clientId));
+});
+
+final malProviderInstanceProvider = Provider<MalProvider>((ref) {
+  return MalProvider(ref.watch(malClientProvider));
+});
+
+// ── Tenrai ────────────────────────────────────────────────────────────────────
+
+final tenraiClientProvider = Provider<TenraiClient>((ref) {
+  final dio = ref.watch(mediaDioProvider);
+  return TenraiClient(DioTenraiExecutor(dio));
+});
+
+final tenraiProviderInstanceProvider = Provider<TenraiProvider>((ref) {
+  return TenraiProvider(ref.watch(tenraiClientProvider));
+});
+
 // ── Registry ──────────────────────────────────────────────────────────────────
 
 /// Singleton [ProviderRegistry] for the application lifetime.
@@ -53,6 +84,16 @@ final providerRegistryProvider = Provider<ProviderRegistry>((ref) {
   registry.registerMetadataProvider(anilist);
   registry.registerRecommendationProvider(anilist);
   registry.registerEpisodeMetadataProvider(anilist);
+
+  final mal = ref.watch(malProviderInstanceProvider);
+  registry.registerMetadataProvider(mal);
+  registry.registerRecommendationProvider(mal);
+  
+  final tenrai = ref.watch(tenraiProviderInstanceProvider);
+  registry.registerMetadataProvider(tenrai);
+  registry.registerRecommendationProvider(tenrai);
+  registry.registerEpisodeMetadataProvider(tenrai);
+  
   return registry;
 });
 
