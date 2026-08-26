@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../app/theme/app_colors.dart';
 import '../../../app/theme/app_dimensions.dart';
 import '../../../app/theme/app_text_styles.dart';
+import '../../../presentation/widgets/error_state_view.dart';
 import 'home_notifier.dart';
 import 'home_state.dart';
 import 'sections/continue_watching_section.dart';
@@ -29,32 +30,9 @@ class HomeScreen extends ConsumerWidget {
           HomeLoading() => const Center(
               child: CircularProgressIndicator(color: FlurreColors.primary),
             ),
-          HomeError(:final message) => Center(
-              child: Padding(
-                padding: const EdgeInsets.all(FlurreDimensions.spaceXL),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Icon(
-                      Icons.error_outline,
-                      size: 64,
-                      color: FlurreColors.error,
-                    ),
-                    const SizedBox(height: FlurreDimensions.spaceMD),
-                    Text(
-                      message,
-                      style: FlurreTextStyles.bodyMedium,
-                      textAlign: TextAlign.center,
-                    ),
-                    const SizedBox(height: FlurreDimensions.spaceLG),
-                    FilledButton.icon(
-                      onPressed: () => ref.read(homeNotifierProvider.notifier).retry(),
-                      icon: const Icon(Icons.refresh),
-                      label: const Text('Retry'),
-                    ),
-                  ],
-                ),
-              ),
+          HomeError(:final message) => ErrorStateView(
+              message: message,
+              onRetry: () => ref.read(homeNotifierProvider.notifier).retry(),
             ),
           HomeLoaded(
             :final featured,

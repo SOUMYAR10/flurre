@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../app/theme/app_colors.dart';
 import '../../app/theme/app_dimensions.dart';
 import '../../app/theme/app_text_styles.dart';
+import 'network_image_view.dart';
 import '../../features/media/domain/artwork.dart';
 import '../../features/media/domain/media.dart';
 
@@ -48,11 +49,7 @@ class ContinueWatchingCard extends StatelessWidget {
                       fit: StackFit.expand,
                       children: [
                         if (backdropUrl != null)
-                          Image.network(
-                            backdropUrl,
-                            fit: BoxFit.cover,
-                            errorBuilder: (_, _, _) => const SizedBox(),
-                          ),
+                          NetworkImageView(imageUrl: backdropUrl),
                         // Dark gradient towards bottom for text legibility
                         const DecoratedBox(
                           decoration: BoxDecoration(
@@ -97,7 +94,7 @@ class ContinueWatchingCard extends StatelessWidget {
               Text(
                 item.title,
                 style: FlurreTextStyles.labelLarge,
-                maxLines: 1,
+                maxLines: 2,
                 overflow: TextOverflow.ellipsis,
               ),
             ],

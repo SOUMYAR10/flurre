@@ -1,10 +1,11 @@
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/theme/app_colors.dart';
 import '../../../app/theme/app_dimensions.dart';
 import '../../../app/theme/app_text_styles.dart';
+import '../../../presentation/widgets/error_state_view.dart';
+import '../../../presentation/widgets/network_image_view.dart';
 import '../domain/artwork.dart';
 import '../domain/media.dart';
 import '../domain/season.dart';
@@ -39,8 +40,9 @@ class MediaDetailScreen extends ConsumerWidget {
         MediaDetailLoading() => const Center(
             child: CircularProgressIndicator(color: FlurreColors.primary),
           ),
-        MediaDetailError(:final message) => _ErrorView(
+        MediaDetailError(:final message) => ErrorStateView(
             message: message,
+            showBackButton: true,
             onRetry: () => ref
                 .read(mediaDetailNotifierProvider(
                   (providerId: providerId, providerMediaId: providerMediaId),
@@ -49,53 +51,6 @@ class MediaDetailScreen extends ConsumerWidget {
           ),
         MediaDetailLoaded(:final media) => _DetailContent(media: media),
       },
-    );
-  }
-}
-
-// ── Error view ────────────────────────────────────────────────────────────────
-
-class _ErrorView extends StatelessWidget {
-  const _ErrorView({required this.message, required this.onRetry});
-
-  final String message;
-  final VoidCallback onRetry;
-
-  @override
-  Widget build(BuildContext context) {
-    return SafeArea(
-      child: Center(
-        child: Padding(
-          padding: const EdgeInsets.all(FlurreDimensions.spaceXL),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Icon(
-                Icons.error_outline,
-                size: 64,
-                color: FlurreColors.error,
-              ),
-              const SizedBox(height: FlurreDimensions.spaceMD),
-              Text(
-                message,
-                style: FlurreTextStyles.bodyMedium,
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: FlurreDimensions.spaceLG),
-              FilledButton.icon(
-                onPressed: onRetry,
-                icon: const Icon(Icons.refresh),
-                label: const Text('Retry'),
-              ),
-              const SizedBox(height: FlurreDimensions.spaceSM),
-              TextButton(
-                onPressed: () => Navigator.of(context).maybePop(),
-                child: const Text('Go Back'),
-              ),
-            ],
-          ),
-        ),
-      ),
     );
   }
 }
@@ -171,14 +126,7 @@ class _BannerSection extends StatelessWidget {
               SizedBox(
                 height: bannerHeight,
                 width: double.infinity,
-                child: bannerUrl != null
-                    ? CachedNetworkImage(
-                        imageUrl: bannerUrl,
-                        fit: BoxFit.cover,
-                        errorWidget: (_, _, _) =>
-                            const ColoredBox(color: FlurreColors.surfaceVariant),
-                      )
-                    : const ColoredBox(color: FlurreColors.surfaceVariant),
+                child: NetworkImageView(imageUrl: bannerUrl),
               ),
 
               // Gradient overlay
@@ -230,20 +178,10 @@ class _BannerSection extends StatelessWidget {
                       ClipRRect(
                         borderRadius:
                             BorderRadius.circular(FlurreDimensions.radiusMD),
-                        child: CachedNetworkImage(
+                        child: NetworkImageView(
                           imageUrl: posterUrl,
                           width: 100,
                           height: 150,
-                          fit: BoxFit.cover,
-                          errorWidget: (_, _, _) => Container(
-                            width: 100,
-                            height: 150,
-                            color: FlurreColors.surfaceVariant,
-                            child: const Icon(
-                              Icons.image_outlined,
-                              color: FlurreColors.textDisabled,
-                            ),
-                          ),
                         ),
                       ),
                     if (posterUrl != null)

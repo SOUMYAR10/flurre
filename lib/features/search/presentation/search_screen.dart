@@ -5,6 +5,8 @@ import 'package:go_router/go_router.dart';
 import '../../../app/theme/app_colors.dart';
 import '../../../app/theme/app_dimensions.dart';
 import '../../../app/theme/app_text_styles.dart';
+import '../../../presentation/widgets/empty_state_view.dart';
+import '../../../presentation/widgets/error_state_view.dart';
 import 'search_notifier.dart';
 import 'search_result_card.dart';
 import 'search_state.dart';
@@ -180,56 +182,16 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
   }
 
   Widget _buildEmptyState(String query) {
-    return Center(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          const Icon(
-            Icons.search_off,
-            size: 64,
-            color: FlurreColors.textDisabled,
-          ),
-          const SizedBox(height: FlurreDimensions.spaceMD),
-          Text(
-            'No results found for "$query"',
-            style: FlurreTextStyles.bodyMedium,
-            textAlign: TextAlign.center,
-          ),
-        ],
-      ),
+    return EmptyStateView(
+      icon: Icons.search_off,
+      message: 'No results found for "$query"',
     );
   }
 
   Widget _buildErrorState(String message) {
-    return Center(
-      child: Padding(
-        padding:
-            const EdgeInsets.symmetric(horizontal: FlurreDimensions.spaceXL),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            const Icon(
-              Icons.error_outline,
-              size: 64,
-              color: FlurreColors.error,
-            ),
-            const SizedBox(height: FlurreDimensions.spaceMD),
-            Text(
-              message,
-              style: FlurreTextStyles.bodyMedium,
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: FlurreDimensions.spaceLG),
-            FilledButton.icon(
-              onPressed: () {
-                ref.read(searchNotifierProvider.notifier).retry();
-              },
-              icon: const Icon(Icons.refresh),
-              label: const Text('Retry'),
-            ),
-          ],
-        ),
-      ),
+    return ErrorStateView(
+      message: message,
+      onRetry: () => ref.read(searchNotifierProvider.notifier).retry(),
     );
   }
 }

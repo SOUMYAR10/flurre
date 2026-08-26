@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_dimensions.dart';
 import '../../../../app/theme/app_text_styles.dart';
+import '../../../../presentation/widgets/network_image_view.dart';
 import '../../../media/domain/artwork.dart';
 import '../../../media/domain/media.dart';
 
@@ -41,11 +42,7 @@ class HeroSection extends StatelessWidget {
                   const ColoredBox(color: FlurreColors.surfaceVariant),
 
                   if (backdropUrl != null)
-                    Image.network(
-                      backdropUrl,
-                      fit: BoxFit.cover,
-                      errorBuilder: (_, _, _) => const SizedBox(),
-                    ),
+                    NetworkImageView(imageUrl: backdropUrl),
 
                   // Gradient overlay (top → transparent, bottom → near-black)
                   const DecoratedBox(

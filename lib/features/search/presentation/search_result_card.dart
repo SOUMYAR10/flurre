@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../app/theme/app_colors.dart';
 import '../../../app/theme/app_dimensions.dart';
 import '../../../app/theme/app_text_styles.dart';
+import '../../../presentation/widgets/network_image_view.dart';
 import '../../media/domain/artwork.dart';
 import '../../media/domain/media.dart';
 
@@ -128,13 +129,7 @@ class _PosterImage extends StatelessWidget {
     return SizedBox(
       width: 100,
       height: 150,
-      child: posterUrl != null
-          ? Image.network(
-              posterUrl,
-              fit: BoxFit.cover,
-              errorBuilder: (_, _, _) => _placeholder(),
-            )
-          : _placeholder(),
+      child: NetworkImageView(imageUrl: posterUrl),
     );
   }
 
@@ -144,19 +139,6 @@ class _PosterImage extends StatelessWidget {
     }
     // Fall back to any available artwork.
     return artworks.isNotEmpty ? artworks.first.source : null;
-  }
-
-  Widget _placeholder() {
-    return Container(
-      color: FlurreColors.surfaceVariant,
-      child: const Center(
-        child: Icon(
-          Icons.image_outlined,
-          color: FlurreColors.textDisabled,
-          size: 32,
-        ),
-      ),
-    );
   }
 }
 
