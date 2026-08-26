@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../../app/theme/app_dimensions.dart';
 import '../../../../presentation/widgets/media_card.dart';
 import '../../../../presentation/widgets/section_header.dart';
-import '../../data/media_item.dart';
+import '../../../media/domain/media.dart';
 
 /// Generic horizontal row of [MediaCard]s for sections such as
 /// My List and Recently Watched.
@@ -17,7 +18,7 @@ class MediaRowSection extends StatelessWidget {
   });
 
   final String title;
-  final List<MediaItem> items;
+  final List<Media> items;
   final String? actionLabel;
   final VoidCallback? onAction;
 
@@ -44,7 +45,18 @@ class MediaRowSection extends StatelessWidget {
             itemCount: items.length,
             separatorBuilder: (_, _) =>
                 const SizedBox(width: FlurreDimensions.spaceSM),
-            itemBuilder: (context, index) => MediaCard(item: items[index]),
+            itemBuilder: (context, index) {
+              final item = items[index];
+              return MediaCard(
+                item: item,
+                onTap: () {
+                  if (item.providerIds.isNotEmpty) {
+                    final pid = item.providerIds.first;
+                    context.push('/media/${pid.provider}/${pid.id}');
+                  }
+                },
+              );
+            },
           ),
         ),
       ],

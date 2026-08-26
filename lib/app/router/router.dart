@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../../features/history/presentation/history_screen.dart';
 import '../../features/home/presentation/home_screen.dart';
 import '../../features/library/presentation/library_screen.dart';
+import '../../features/media/presentation/media_detail_screen.dart';
 import '../../features/search/presentation/search_screen.dart';
 import '../../features/settings/presentation/settings_screen.dart';
 import '../../presentation/widgets/nav_shell.dart';
@@ -36,6 +37,18 @@ final routerProvider = Provider<GoRouter>((ref) {
             builder: (context, state) => const SettingsScreen(),
           ),
         ],
+      ),
+      // Media detail route — outside ShellRoute to hide navigation chrome.
+      GoRoute(
+        path: '/media/:providerId/:providerMediaId',
+        builder: (context, state) {
+          final providerId = state.pathParameters['providerId']!;
+          final providerMediaId = state.pathParameters['providerMediaId']!;
+          return MediaDetailScreen(
+            providerId: providerId,
+            providerMediaId: providerMediaId,
+          );
+        },
       ),
     ],
   );

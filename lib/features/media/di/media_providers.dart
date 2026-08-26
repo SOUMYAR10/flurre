@@ -5,7 +5,9 @@ import '../../../data/di/database_providers.dart';
 import '../data/providers/anilist/anilist_client.dart';
 import '../data/providers/anilist/anilist_provider.dart';
 import '../data/repositories/drift_metadata_repository.dart';
+import '../data/repositories/drift_recommendation_repository.dart';
 import '../domain/repositories/metadata_repository.dart';
+import '../domain/repositories/recommendation_repository.dart';
 import '../domain/services/metadata_search_orchestrator.dart';
 import '../domain/services/provider_registry.dart';
 
@@ -78,5 +80,12 @@ final metadataRepositoryProvider = Provider<MetadataRepository>((ref) {
     mediaDao: ref.watch(mediaDaoProvider),
     seasonDao: ref.watch(seasonDaoProvider),
     metadataCacheDao: ref.watch(metadataCacheDaoProvider),
+  );
+});
+
+/// [RecommendationRepository] backed by the provider registry.
+final recommendationRepositoryProvider = Provider<RecommendationRepository>((ref) {
+  return DriftRecommendationRepository(
+    registry: ref.watch(providerRegistryProvider),
   );
 });

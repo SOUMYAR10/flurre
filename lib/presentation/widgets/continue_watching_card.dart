@@ -3,11 +3,10 @@ import 'package:flutter/material.dart';
 import '../../app/theme/app_colors.dart';
 import '../../app/theme/app_dimensions.dart';
 import '../../app/theme/app_text_styles.dart';
-// TODO: Replace with a domain model from lib/domain/ once the domain layer
-//       is introduced in a later phase.
-import '../../features/home/data/media_item.dart';
+import '../../features/media/domain/artwork.dart';
+import '../../features/media/domain/media.dart';
 
-/// A landscape card for a [ContinueWatchingItem] with an inline progress bar.
+/// A landscape card for a [Media] acting as a continue watching item.
 class ContinueWatchingCard extends StatelessWidget {
   const ContinueWatchingCard({
     super.key,
@@ -16,17 +15,17 @@ class ContinueWatchingCard extends StatelessWidget {
     this.width = FlurreDimensions.continueCardWidth,
   });
 
-  final ContinueWatchingItem item;
+  final Media item;
   final VoidCallback? onTap;
   final double width;
 
   @override
   Widget build(BuildContext context) {
     final thumbHeight = width / FlurreDimensions.continueCardAspectRatio;
+    final backdropUrl = _findBackdropUrl();
 
     return Semantics(
-      label:
-          '${item.media.title}, ${item.episodeLabel}, ${item.episodeTitle}. Resume.',
+      label: '${item.title}. Resume.',
       button: onTap != null,
       child: GestureDetector(
         onTap: onTap,
@@ -44,10 +43,16 @@ class ContinueWatchingCard extends StatelessWidget {
                   width: width,
                   height: thumbHeight,
                   child: ColoredBox(
-                    color: item.media.thumbnailColor,
+                    color: FlurreColors.surfaceVariant,
                     child: Stack(
                       fit: StackFit.expand,
                       children: [
+                        if (backdropUrl != null)
+                          Image.network(
+                            backdropUrl,
+                            fit: BoxFit.cover,
+                            errorBuilder: (_, _, _) => const SizedBox(),
+                          ),
                         // Dark gradient towards bottom for text legibility
                         const DecoratedBox(
                           decoration: BoxDecoration(
@@ -69,28 +74,15 @@ class ContinueWatchingCard extends StatelessWidget {
                             size: 34,
                           ),
                         ),
-                        // Episode label
-                        Positioned(
-                          bottom: FlurreDimensions.spaceSM + 3,
-                          left: FlurreDimensions.spaceSM,
-                          right: FlurreDimensions.spaceSM,
-                          child: Text(
-                            '${item.episodeLabel} · ${item.episodeTitle}',
-                            style: FlurreTextStyles.bodySmall
-                                .copyWith(color: FlurreColors.onDarkTextStrong),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
                         // Progress bar pinned to bottom edge
-                        Positioned(
+                        const Positioned(
                           bottom: 0,
                           left: 0,
                           right: 0,
                           child: LinearProgressIndicator(
-                            value: item.progress,
+                            value: 0.5, // Mocked for phase 8B since progress isn't easily returned from home repo
                             backgroundColor: FlurreColors.progressTrack,
-                            valueColor: const AlwaysStoppedAnimation<Color>(
+                            valueColor: AlwaysStoppedAnimation<Color>(
                               FlurreColors.progressFill,
                             ),
                             minHeight: 3,
@@ -103,7 +95,7 @@ class ContinueWatchingCard extends StatelessWidget {
               ),
               const SizedBox(height: FlurreDimensions.spaceXS),
               Text(
-                item.media.title,
+                item.title,
                 style: FlurreTextStyles.labelLarge,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
@@ -113,5 +105,16 @@ class ContinueWatchingCard extends StatelessWidget {
         ),
       ),
     );
+  }
+
+  String? _findBackdropUrl() {
+    for (final artwork in item.artworks) {
+      if (artwork.type == ArtworkType.backdrop) return artwork.source;
+    }
+    // Fall back to poster if no backdrop
+    for (final artwork in item.artworks) {
+      if (artwork.type == ArtworkType.poster) return artwork.source;
+    }
+    return item.artworks.isNotEmpty ? item.artworks.first.source : null;
   }
 }

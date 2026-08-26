@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../app/theme/app_colors.dart';
 import '../../../app/theme/app_dimensions.dart';
@@ -168,15 +169,11 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
         return SearchResultCard(
           media: media,
           onTap: () {
-            // No detail route exists yet — scoped for Phase 8B.
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                content: Text(media.title),
-                duration: const Duration(seconds: 1),
-                backgroundColor: FlurreColors.surfaceElevated,
-              ),
-            );
-          },
+              if (media.providerIds.isNotEmpty) {
+                final pid = media.providerIds.first;
+                context.push('/media/${pid.provider}/${pid.id}');
+              }
+            },
         );
       },
     );

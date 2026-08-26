@@ -3,6 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:flurre/app/app.dart';
+import 'package:flurre/features/home/di/home_providers.dart';
+import 'package:flurre/features/media/domain/media.dart';
+import 'package:flurre/features/media/domain/repositories/home_repository.dart';
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -18,6 +21,40 @@ void _setWideView(WidgetTester tester) {
   tester.view.devicePixelRatio = 1.0;
 }
 
+class FakeHomeRepository implements HomeRepository {
+  final media = const Media(
+    id: 'anilist:123',
+    title: 'Celestial Vanguard',
+    description: 'A mock description.',
+    providerIds: [],
+    genres: ['Action'],
+  );
+
+  @override
+  Future<List<Media>> getFeatured() async => [media];
+
+  @override
+  Future<List<Media>> getContinueWatching() async => [media];
+
+  @override
+  Future<List<Media>> getDiscover() async => [media];
+
+  @override
+  Future<List<Media>> getRecentlyWatched() async => [media];
+
+  @override
+  Future<List<Media>> getWatchlist() async => [media];
+}
+
+Widget _buildApp() {
+  return ProviderScope(
+    overrides: [
+      homeRepositoryProvider.overrideWithValue(FakeHomeRepository()),
+    ],
+    child: const FlurreApp(),
+  );
+}
+
 // ── Tests ─────────────────────────────────────────────────────────────────────
 
 void main() {
@@ -27,8 +64,9 @@ void main() {
       _setNarrowView(tester);
       addTearDown(tester.view.reset);
 
-      await tester.pumpWidget(const ProviderScope(child: FlurreApp()));
-      await tester.pumpAndSettle();
+      await tester.pumpWidget(_buildApp());
+      await tester.pump();
+      await tester.pump();
 
       expect(find.byType(NavigationBar), findsOneWidget);
       expect(find.byType(NavigationRail), findsNothing);
@@ -45,11 +83,12 @@ void main() {
       _setNarrowView(tester);
       addTearDown(tester.view.reset);
 
-      await tester.pumpWidget(const ProviderScope(child: FlurreApp()));
-      await tester.pumpAndSettle();
+      await tester.pumpWidget(_buildApp());
+      await tester.pump();
+      await tester.pump();
 
       // Hero section
-      expect(find.text('Celestial Vanguard'), findsOneWidget);
+      expect(find.text('Celestial Vanguard'), findsAtLeast(1));
       expect(find.text('Watch Now'), findsOneWidget);
       expect(find.text('Add to List'), findsOneWidget);
 
@@ -67,24 +106,27 @@ void main() {
       _setNarrowView(tester);
       addTearDown(tester.view.reset);
 
-      await tester.pumpWidget(const ProviderScope(child: FlurreApp()));
-      await tester.pumpAndSettle();
+      await tester.pumpWidget(_buildApp());
+      await tester.pump();
+      await tester.pump();
 
       // Home screen is shown initially.
-      expect(find.text('Celestial Vanguard'), findsOneWidget);
+      expect(find.text('Celestial Vanguard'), findsAtLeast(1));
 
       // Tap the Search destination in the NavigationBar.
       // 'Search' only appears in the nav bar while on the Home screen.
-      await tester.tap(find.text('Search'));
-      await tester.pumpAndSettle();
+      await tester.tap(find.text('Search').first);
+      await tester.pump();
+      await tester.pump();
 
       // Search screen body is now active.
-      expect(find.text('Search'), findsAtLeast(1));
+      expect(find.text('Search anime across providers'), findsOneWidget);
       expect(find.byType(NavigationBar), findsOneWidget);
 
       // Tap Settings.
       await tester.tap(find.text('Settings').last);
-      await tester.pumpAndSettle();
+      await tester.pump();
+      await tester.pump();
 
       expect(find.text('Settings'), findsAtLeast(1));
     });
@@ -98,8 +140,9 @@ void main() {
       _setWideView(tester);
       addTearDown(tester.view.reset);
 
-      await tester.pumpWidget(const ProviderScope(child: FlurreApp()));
-      await tester.pumpAndSettle();
+      await tester.pumpWidget(_buildApp());
+      await tester.pump();
+      await tester.pump();
 
       expect(find.byType(NavigationRail), findsOneWidget);
       expect(find.byType(NavigationBar), findsNothing);
@@ -109,8 +152,9 @@ void main() {
       _setWideView(tester); // 1280 px ≥ 1024 breakpoint → extended
       addTearDown(tester.view.reset);
 
-      await tester.pumpWidget(const ProviderScope(child: FlurreApp()));
-      await tester.pumpAndSettle();
+      await tester.pumpWidget(_buildApp());
+      await tester.pump();
+      await tester.pump();
 
       // Labels are visible because the rail is extended.
       expect(find.text('Home'), findsAtLeast(1));
@@ -121,10 +165,11 @@ void main() {
       _setWideView(tester);
       addTearDown(tester.view.reset);
 
-      await tester.pumpWidget(const ProviderScope(child: FlurreApp()));
-      await tester.pumpAndSettle();
+      await tester.pumpWidget(_buildApp());
+      await tester.pump();
+      await tester.pump();
 
-      expect(find.text('Celestial Vanguard'), findsOneWidget);
+      expect(find.text('Celestial Vanguard'), findsAtLeast(1));
       expect(find.text('Continue Watching'), findsOneWidget);
       expect(find.text('My List'), findsOneWidget);
       expect(tester.takeException(), isNull);
@@ -134,12 +179,14 @@ void main() {
       _setWideView(tester);
       addTearDown(tester.view.reset);
 
-      await tester.pumpWidget(const ProviderScope(child: FlurreApp()));
-      await tester.pumpAndSettle();
+      await tester.pumpWidget(_buildApp());
+      await tester.pump();
+      await tester.pump();
 
       // Tap Library in the extended rail.
       await tester.tap(find.text('Library'));
-      await tester.pumpAndSettle();
+      await tester.pump();
+      await tester.pump();
 
       expect(find.text('Library'), findsAtLeast(1));
     });

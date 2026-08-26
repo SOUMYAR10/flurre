@@ -3,14 +3,10 @@ import 'package:flutter/material.dart';
 import '../../app/theme/app_colors.dart';
 import '../../app/theme/app_dimensions.dart';
 import '../../app/theme/app_text_styles.dart';
-// TODO: Replace with a domain model from lib/domain/ once the domain layer
-//       is introduced in a later phase.
-import '../../features/home/data/media_item.dart';
+import '../../features/media/domain/artwork.dart';
+import '../../features/media/domain/media.dart';
 
-/// A portrait-oriented card representing a single [MediaItem].
-///
-/// Uses a solid colour as a placeholder thumbnail until real artwork
-/// is available from a repository.
+/// A portrait-oriented card representing a single [Media].
 class MediaCard extends StatelessWidget {
   const MediaCard({
     super.key,
@@ -19,13 +15,15 @@ class MediaCard extends StatelessWidget {
     this.width = FlurreDimensions.mediaCardWidth,
   });
 
-  final MediaItem item;
+  final Media item;
   final VoidCallback? onTap;
   final double width;
 
   @override
   Widget build(BuildContext context) {
     final thumbHeight = width / FlurreDimensions.mediaCardAspectRatio;
+    final posterUrl = _findPosterUrl();
+    final firstGenre = item.genres.isNotEmpty ? item.genres.first : '';
 
     return Semantics(
       label: item.title,
@@ -39,7 +37,7 @@ class MediaCard extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               _CardThumbnail(
-                color: item.thumbnailColor,
+                imageUrl: posterUrl,
                 width: width,
                 height: thumbHeight,
               ),
@@ -50,9 +48,9 @@ class MediaCard extends StatelessWidget {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
               ),
-              if (item.genre.isNotEmpty)
+              if (firstGenre.isNotEmpty)
                 Text(
-                  item.genre,
+                  firstGenre,
                   style: FlurreTextStyles.bodySmall,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
@@ -63,16 +61,23 @@ class MediaCard extends StatelessWidget {
       ),
     );
   }
+
+  String? _findPosterUrl() {
+    for (final artwork in item.artworks) {
+      if (artwork.type == ArtworkType.poster) return artwork.source;
+    }
+    return item.artworks.isNotEmpty ? item.artworks.first.source : null;
+  }
 }
 
 class _CardThumbnail extends StatelessWidget {
   const _CardThumbnail({
-    required this.color,
+    this.imageUrl,
     required this.width,
     required this.height,
   });
 
-  final Color color;
+  final String? imageUrl;
   final double width;
   final double height;
 
@@ -84,10 +89,16 @@ class _CardThumbnail extends StatelessWidget {
         width: width,
         height: height,
         child: ColoredBox(
-          color: color,
+          color: FlurreColors.surfaceVariant,
           child: Stack(
             fit: StackFit.expand,
             children: [
+              if (imageUrl != null)
+                Image.network(
+                  imageUrl!,
+                  fit: BoxFit.cover,
+                  errorBuilder: (_, _, _) => const SizedBox(),
+                ),
               // Subtle top-left sheen for depth
               const DecoratedBox(
                 decoration: BoxDecoration(

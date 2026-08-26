@@ -3,18 +3,20 @@ import 'package:flutter/material.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_dimensions.dart';
 import '../../../../app/theme/app_text_styles.dart';
-import '../../data/media_item.dart';
+import '../../../media/domain/artwork.dart';
+import '../../../media/domain/media.dart';
 
 /// Full-width hero banner highlighting the first item in [items].
 class HeroSection extends StatelessWidget {
   const HeroSection({super.key, required this.items});
 
-  final List<MediaItem> items;
+  final List<Media> items;
 
   @override
   Widget build(BuildContext context) {
     if (items.isEmpty) return const SizedBox.shrink();
     final item = items.first;
+    final backdropUrl = _findBackdropUrl(item);
 
     return Padding(
       padding: const EdgeInsets.symmetric(
@@ -36,7 +38,14 @@ class HeroSection extends StatelessWidget {
                 fit: StackFit.expand,
                 children: [
                   // Background colour placeholder
-                  ColoredBox(color: item.thumbnailColor),
+                  const ColoredBox(color: FlurreColors.surfaceVariant),
+
+                  if (backdropUrl != null)
+                    Image.network(
+                      backdropUrl,
+                      fit: BoxFit.cover,
+                      errorBuilder: (_, _, _) => const SizedBox(),
+                    ),
 
                   // Gradient overlay (top → transparent, bottom → near-black)
                   const DecoratedBox(
@@ -66,15 +75,15 @@ class HeroSection extends StatelessWidget {
                         // Rating badge + genre
                         Row(
                           children: [
-                            if (item.contentRating.isNotEmpty)
-                              _RatingBadge(item.contentRating),
-                            if (item.contentRating.isNotEmpty &&
-                                item.genre.isNotEmpty)
+                            if (item.rating?.normalized != null)
+                              _RatingBadge('★ ${item.rating!.normalized!.toStringAsFixed(1)}'),
+                            if (item.rating?.normalized != null &&
+                                item.genres.isNotEmpty)
                               const SizedBox(width: FlurreDimensions.spaceSM),
-                            if (item.genre.isNotEmpty)
+                            if (item.genres.isNotEmpty)
                               Flexible(
                                 child: Text(
-                                  item.genre,
+                                  item.genres.first,
                                   style: FlurreTextStyles.bodySmall.copyWith(
                                     color: FlurreColors.onDarkTextMedium,
                                   ),
@@ -96,15 +105,17 @@ class HeroSection extends StatelessWidget {
                         const SizedBox(height: FlurreDimensions.spaceSM),
 
                         // Description
-                        Text(
-                          item.subtitle,
-                          style: FlurreTextStyles.bodyMedium.copyWith(
-                            color: FlurreColors.onDarkTextMedium,
+                        if (item.description != null)
+                          Text(
+                            item.description!,
+                            style: FlurreTextStyles.bodyMedium.copyWith(
+                              color: FlurreColors.onDarkTextMedium,
+                            ),
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
                           ),
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        const SizedBox(height: FlurreDimensions.spaceMD),
+                        if (item.description != null)
+                          const SizedBox(height: FlurreDimensions.spaceMD),
 
                         // Action buttons
                         Wrap(
@@ -131,6 +142,16 @@ class HeroSection extends StatelessWidget {
         },
       ),
     );
+  }
+
+  String? _findBackdropUrl(Media item) {
+    for (final artwork in item.artworks) {
+      if (artwork.type == ArtworkType.backdrop) return artwork.source;
+    }
+    for (final artwork in item.artworks) {
+      if (artwork.type == ArtworkType.banner) return artwork.source;
+    }
+    return null;
   }
 }
 

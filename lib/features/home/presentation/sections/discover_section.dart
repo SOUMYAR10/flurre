@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../../app/theme/app_dimensions.dart';
 import '../../../../presentation/widgets/media_card.dart';
 import '../../../../presentation/widgets/section_header.dart';
-import '../../data/media_item.dart';
+import '../../../media/domain/media.dart';
 
 /// A responsive grid of [MediaCard]s for the Discover section.
 ///
@@ -12,7 +13,7 @@ import '../../data/media_item.dart';
 class DiscoverSection extends StatelessWidget {
   const DiscoverSection({super.key, required this.items});
 
-  final List<MediaItem> items;
+  final List<Media> items;
 
   @override
   Widget build(BuildContext context) {
@@ -35,7 +36,16 @@ class DiscoverSection extends StatelessWidget {
             spacing: FlurreDimensions.spaceSM,
             runSpacing: FlurreDimensions.spaceMD,
             children: [
-              for (final item in items) MediaCard(item: item),
+              for (final item in items)
+                MediaCard(
+                  item: item,
+                  onTap: () {
+                    if (item.providerIds.isNotEmpty) {
+                      final pid = item.providerIds.first;
+                      context.push('/media/${pid.provider}/${pid.id}');
+                    }
+                  },
+                ),
             ],
           ),
         ),

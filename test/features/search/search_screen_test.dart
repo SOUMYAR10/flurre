@@ -20,6 +20,9 @@ import 'package:flurre/features/search/presentation/search_notifier.dart';
 import 'package:flurre/features/search/presentation/search_result_card.dart';
 import 'package:flurre/features/search/presentation/search_screen.dart';
 import 'package:flurre/features/search/presentation/search_state.dart';
+import 'package:flurre/features/media/domain/provider_id.dart';
+import 'package:flurre/features/media/domain/repositories/home_repository.dart';
+import 'package:flurre/features/home/di/home_providers.dart';
 
 // ── Fakes ─────────────────────────────────────────────────────────────────────
 
@@ -68,6 +71,7 @@ Media _media({
   RatingInfo? rating,
   int? totalEpisodeCount,
   List<Artwork> artworks = const [],
+  List<ProviderId> providerIds = const [],
 }) {
   return Media(
     id: id,
@@ -78,6 +82,7 @@ Media _media({
     rating: rating,
     totalEpisodeCount: totalEpisodeCount,
     artworks: artworks,
+    providerIds: providerIds,
   );
 }
 
@@ -370,14 +375,47 @@ void main() {
   // ── 10. Result tap behavior ─────────────────────────────────────────────
 
   group('Result tap', () {
-    testWidgets('tapping a result shows a snackbar with the title',
+    testWidgets('tapping a result navigates to detail screen',
         (tester) async {
       final fakeProvider = _FakeMetadataProvider(
-        searchResults: [_media(title: 'Tapped Anime')],
+        searchResults: [
+          _media(
+            id: 'fake:123',
+            title: 'Tapped Anime',
+            providerIds: const [
+              ProviderId(provider: 'fake', id: '123')
+            ],
+          )
+        ],
       );
       final overrides = _overridesWithProvider(fakeProvider);
 
-      await tester.pumpWidget(_buildApp(overrides: overrides));
+      String? pushedLocation;
+      final router = GoRouter(
+        initialLocation: '/search',
+        routes: [
+          GoRoute(
+            path: '/search',
+            builder: (_, _) => const SearchScreen(),
+          ),
+          GoRoute(
+            path: '/media/:providerId/:providerMediaId',
+            builder: (context, state) {
+              pushedLocation = state.uri.toString();
+              return const Scaffold(body: Text('Detail Screen'));
+            },
+          ),
+        ],
+      );
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: overrides,
+          child: MaterialApp.router(
+            routerConfig: router,
+          ),
+        ),
+      );
       await tester.pumpAndSettle();
 
       await tester.enterText(find.byType(TextField), 'tap test');
@@ -385,17 +423,10 @@ void main() {
       await tester.pumpAndSettle();
 
       await tester.tap(find.byType(SearchResultCard));
-      await tester.pump();
+      await tester.pumpAndSettle();
 
-      expect(find.byType(SnackBar), findsOneWidget);
-      // The snackbar text is the media title.
-      expect(
-        find.descendant(
-          of: find.byType(SnackBar),
-          matching: find.text('Tapped Anime'),
-        ),
-        findsOneWidget,
-      );
+      expect(pushedLocation, '/media/fake/123');
+      expect(find.text('Detail Screen'), findsOneWidget);
     });
   });
 
@@ -444,24 +475,35 @@ void main() {
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.reset);
 
-      await tester.pumpWidget(const ProviderScope(child: FlurreApp()));
+      final fakeProvider = _FakeMetadataProvider(
+        searchResults: [_media(title: 'Tapped Anime')],
+      );
+      final overrides = _overridesWithProvider(fakeProvider);
+
+      await tester.pumpWidget(ProviderScope(
+        overrides: [
+          ...overrides,
+          homeRepositoryProvider.overrideWithValue(_FakeHomeRepository()),
+        ],
+        child: const FlurreApp(),
+      ));
       await tester.pumpAndSettle();
 
       // Confirm navigation bar is present.
       expect(find.byType(NavigationBar), findsOneWidget);
 
       // Tap Search destination.
-      await tester.tap(find.text('Search'));
+      await tester.tap(find.text('Search').first);
       await tester.pumpAndSettle();
 
       // The search screen should render.
       expect(find.byType(TextField), findsOneWidget);
 
       // Can navigate away and back.
-      await tester.tap(find.text('Home'));
+      await tester.tap(find.text('Home').first);
       await tester.pumpAndSettle();
 
-      await tester.tap(find.text('Search'));
+      await tester.tap(find.text('Search').first);
       await tester.pumpAndSettle();
       expect(find.byType(TextField), findsOneWidget);
     });
@@ -601,4 +643,17 @@ class _CountingFakeProvider implements MetadataProvider {
 
   @override
   Future<Media?> getMedia(String providerMediaId) async => null;
+}
+
+class _FakeHomeRepository implements HomeRepository {
+  @override
+  Future<List<Media>> getFeatured() async => [];
+  @override
+  Future<List<Media>> getContinueWatching() async => [];
+  @override
+  Future<List<Media>> getDiscover() async => [];
+  @override
+  Future<List<Media>> getRecentlyWatched() async => [];
+  @override
+  Future<List<Media>> getWatchlist() async => [];
 }

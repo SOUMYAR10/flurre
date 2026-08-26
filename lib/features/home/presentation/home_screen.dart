@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../app/theme/app_colors.dart';
 import '../../../app/theme/app_dimensions.dart';
 import '../../../app/theme/app_text_styles.dart';
-import '../data/home_mock_data.dart';
+import 'home_notifier.dart';
+import 'home_state.dart';
 import 'sections/continue_watching_section.dart';
 import 'sections/discover_section.dart';
 import 'sections/hero_section.dart';
@@ -12,40 +14,80 @@ import 'sections/media_row_section.dart';
 
 /// The root home screen, composed of standalone section widgets.
 ///
-/// [HomeMockData] is the sole data source. Replace each reference with a
-/// repository/provider call when the data layer is introduced.
-class HomeScreen extends StatelessWidget {
+/// Uses [HomeNotifier] to fetch data from [HomeRepository].
+class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final homeState = ref.watch(homeNotifierProvider);
+
     return Scaffold(
       backgroundColor: FlurreColors.background,
       body: SafeArea(
-        child: SingleChildScrollView(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const _HomeHeader(),
-              HeroSection(items: HomeMockData.featured),
-              ContinueWatchingSection(items: HomeMockData.continueWatching),
-              MediaRowSection(
-                title: 'My List',
-                items: HomeMockData.watchlist,
-                actionLabel: 'See All',
-                onAction: () {},
+        child: switch (homeState) {
+          HomeLoading() => const Center(
+              child: CircularProgressIndicator(color: FlurreColors.primary),
+            ),
+          HomeError(:final message) => Center(
+              child: Padding(
+                padding: const EdgeInsets.all(FlurreDimensions.spaceXL),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(
+                      Icons.error_outline,
+                      size: 64,
+                      color: FlurreColors.error,
+                    ),
+                    const SizedBox(height: FlurreDimensions.spaceMD),
+                    Text(
+                      message,
+                      style: FlurreTextStyles.bodyMedium,
+                      textAlign: TextAlign.center,
+                    ),
+                    const SizedBox(height: FlurreDimensions.spaceLG),
+                    FilledButton.icon(
+                      onPressed: () => ref.read(homeNotifierProvider.notifier).retry(),
+                      icon: const Icon(Icons.refresh),
+                      label: const Text('Retry'),
+                    ),
+                  ],
+                ),
               ),
-              MediaRowSection(
-                title: 'Recently Watched',
-                items: HomeMockData.recentlyWatched,
-                actionLabel: 'See All',
-                onAction: () {},
+            ),
+          HomeLoaded(
+            :final featured,
+            :final continueWatching,
+            :final watchlist,
+            :final recentlyWatched,
+            :final discover
+          ) =>
+            SingleChildScrollView(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const _HomeHeader(),
+                  HeroSection(items: featured),
+                  ContinueWatchingSection(items: continueWatching),
+                  MediaRowSection(
+                    title: 'My List',
+                    items: watchlist,
+                    actionLabel: 'See All',
+                    onAction: () {},
+                  ),
+                  MediaRowSection(
+                    title: 'Recently Watched',
+                    items: recentlyWatched,
+                    actionLabel: 'See All',
+                    onAction: () {},
+                  ),
+                  DiscoverSection(items: discover),
+                  const SizedBox(height: FlurreDimensions.spaceLG),
+                ],
               ),
-              DiscoverSection(items: HomeMockData.discover),
-              const SizedBox(height: FlurreDimensions.spaceLG),
-            ],
-          ),
-        ),
+            ),
+        },
       ),
     );
   }
@@ -102,4 +144,4 @@ class _HomeHeader extends StatelessWidget {
       ),
     );
   }
-}
+}
