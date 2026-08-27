@@ -49,7 +49,10 @@ class TenraiMapper {
 
     return Media(
       id: '$_providerId:${dto.malId}',
-      providerIds: [ProviderId(provider: _providerId, id: dto.malId.toString())],
+      providerIds: [
+        ProviderId(provider: _providerId, id: dto.malId.toString()),
+        ProviderId(provider: 'mal', id: dto.malId.toString()),
+      ],
       title: dto.title ?? dto.titleEnglish ?? dto.titleJapanese ?? 'Unknown Title',
       alternateTitles: [
         if (dto.titleEnglish != null && dto.titleEnglish != dto.title) dto.titleEnglish!,
@@ -73,7 +76,10 @@ class TenraiMapper {
     return Episode(
       id: '$_providerId:$mediaMalId:ep:${dto.malId}',
       mediaId: '$_providerId:$mediaMalId',
-      providerIds: [ProviderId(provider: _providerId, id: dto.malId.toString())],
+      providerIds: [
+        ProviderId(provider: _providerId, id: dto.malId.toString()),
+        ProviderId(provider: 'mal', id: dto.malId.toString()),
+      ],
       episodeNumber: dto.malId,
       title: dto.title ?? dto.titleJapanese ?? 'Episode ${dto.malId}',
       description: dto.synopsis,

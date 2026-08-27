@@ -36,6 +36,14 @@ class MediaDao extends DatabaseAccessor<AppDatabase> with _$MediaDaoMixin {
 
   // ── Provider IDs ──────────────────────────────────────────────────────────
 
+  /// Returns the canonical entity ID for a specific provider ID, if one exists.
+  Future<String?> getCanonicalId(String provider, String providerSpecificId) async {
+    final query = select(providerIdsTable)
+      ..where((t) => t.entityType.equals('media') & t.provider.equals(provider) & t.providerSpecificId.equals(providerSpecificId));
+    final result = await query.getSingleOrNull();
+    return result?.entityId;
+  }
+
   /// Returns all external provider IDs for the given entity.
   ///
   /// [entityType] must be 'media', 'season', or 'episode'.

@@ -23,6 +23,10 @@ import 'package:flurre/features/search/presentation/search_state.dart';
 import 'package:flurre/features/media/domain/provider_id.dart';
 import 'package:flurre/features/media/domain/repositories/home_repository.dart';
 import 'package:flurre/features/home/di/home_providers.dart';
+import 'package:flurre/features/media/domain/repositories/metadata_repository.dart';
+import 'package:flurre/features/media/domain/value_objects/provider_preference.dart';
+import 'package:flurre/features/media/domain/value_objects/search_result.dart';
+import 'package:flurre/features/media/domain/services/metadata_resolver.dart';
 
 // ── Fakes ─────────────────────────────────────────────────────────────────────
 
@@ -110,16 +114,36 @@ Widget _buildApp({
   );
 }
 
+class _FakeMetadataRepository implements MetadataRepository {
+  _FakeMetadataRepository(this.orchestrator);
+  final MetadataSearchOrchestrator orchestrator;
+
+  @override
+  Future<AggregatedSearchResult> search(String query, {ProviderPreference? preference}) {
+    return orchestrator.search(query);
+  }
+
+  @override
+  Future<Media?> getMedia(String providerId, String providerMediaId) async => null;
+
+  @override
+  Future<List<ResolvedMedia>> resolve(AggregatedSearchResult result) async {
+    return result.allMedia.map((m) => ResolvedMedia(media: m, provenance: {})).toList();
+  }
+}
+
 /// Creates overrides that wire a [_FakeMetadataProvider] into the
 /// search orchestrator via the real DI chain.
 List<Override> _overridesWithProvider(_FakeMetadataProvider fakeProvider) {
   final registry = ProviderRegistry();
   registry.registerMetadataProvider(fakeProvider);
   final orchestrator = MetadataSearchOrchestrator(registry: registry);
+  final repository = _FakeMetadataRepository(orchestrator);
 
   return [
     providerRegistryProvider.overrideWithValue(registry),
     metadataSearchOrchestratorProvider.overrideWithValue(orchestrator),
+    metadataRepositoryProvider.overrideWithValue(repository),
   ];
 }
 
@@ -207,9 +231,11 @@ void main() {
       final registry = ProviderRegistry();
       registry.registerMetadataProvider(_SlowFakeProvider());
       final orchestrator = MetadataSearchOrchestrator(registry: registry);
+      final repository = _FakeMetadataRepository(orchestrator);
       final overrides = [
         providerRegistryProvider.overrideWithValue(registry),
         metadataSearchOrchestratorProvider.overrideWithValue(orchestrator),
+        metadataRepositoryProvider.overrideWithValue(repository),
       ];
 
       await tester.pumpWidget(_buildApp(overrides: overrides));
@@ -348,10 +374,12 @@ void main() {
         },
       ));
       final orchestrator = MetadataSearchOrchestrator(registry: registry);
+      final repository = _FakeMetadataRepository(orchestrator);
 
       await tester.pumpWidget(_buildApp(overrides: [
         providerRegistryProvider.overrideWithValue(registry),
         metadataSearchOrchestratorProvider.overrideWithValue(orchestrator),
+        metadataRepositoryProvider.overrideWithValue(repository),
       ]));
       await tester.pumpAndSettle();
 

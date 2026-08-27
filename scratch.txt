@@ -1,0 +1,345 @@
+import 'artwork.dart';
+import 'media_provenance.dart';
+import 'provider_id.dart';
+import 'rating_info.dart';
+import 'season.dart';
+
+/// The airing/release status of a media title.
+enum MediaStatus {
+  ongoing,
+  completed,
+  hiatus,
+  cancelled,
+  upcoming,
+  unknown,
+}
+
+/// The canonical, provider-agnostic Flurre representation of a media title.
+///
+/// A [Media] object is the normalized result of potentially combining
+/// information from multiple metadata providers. It does not belong to
+/// any single provider.
+///
+/// Provider-specific DTOs, API clients, and mappers live in the data layer
+/// and must not leak into this model.
+class Media {
+  const Media({
+    required this.id,
+    required this.title,
+    this.alternateTitles = const [],
+    this.description,
+    this.artworks = const [],
+    this.genres = const [],
+    this.releaseYear,
+    this.status,
+    this.rating,
+    this.totalEpisodeCount,
+    this.seasons = const [],
+    this.providerIds = const [],
+    this.provenance,
+  });
+
+  /// Stable Flurre-internal identifier for this media item.
+  final String id;
+
+  /// Canonical display title.
+  final String title;
+
+  /// Additional titles (romanized, native script, synonyms).
+  final List<String> alternateTitles;
+
+  /// Synopsis / description text.
+  final String? description;
+
+  /// Artwork assets associated with this title.
+  final List<Artwork> artworks;
+
+  /// Genre or tag labels.
+  final List<String> genres;
+
+  /// First broadcast/release year.
+  final int? releaseYear;
+
+  /// Airing/release status.
+  final MediaStatus? status;
+
+  /// Rating information preserving the original value, scale, and source.
+  ///
+  /// Use [RatingInfo.normalized] for cross-provider display and comparison.
+  final RatingInfo? rating;
+
+  /// Total episode count when known.
+  final int? totalEpisodeCount;
+
+  /// Seasons associated with this media.
+  final List<Season> seasons;
+
+  /// Provider-specific identifiers that map to this media item.
+  final List<ProviderId> providerIds;
+
+  /// Provenance information describing which provider supplied key fields.
+  final MediaProvenance? provenance;
+}
+/// Identifies a media item within a specific external provider's system.
+///
+/// The [provider] string is a stable, opaque key for the provider type
+/// (e.g. 'anilist', 'mal', 'tmdb'). The [id] is the provider-specific
+/// identifier for that item.
+///
+/// Adding new providers never requires changing this class.
+class ProviderId {
+  const ProviderId({
+    required this.provider,
+    required this.id,
+    this.url,
+  });
+
+  /// Stable, opaque identifier for the provider type.
+  final String provider;
+
+  /// Provider-specific identifier for the media item.
+  final String id;
+
+  /// Optional URL or reference on the provider's platform.
+  final String? url;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ProviderId &&
+          runtimeType == other.runtimeType &&
+          provider == other.provider &&
+          id == other.id;
+
+  @override
+  int get hashCode => Object.hash(provider, id);
+
+  @override
+  String toString() => 'ProviderId(provider: $provider, id: $id)';
+}
+/// Lightweight record of which provider supplied each key metadata field.
+///
+/// Allows Flurre to understand data origin, replace stale data, and fall
+/// back to an alternative provider when one lacks information.
+///
+/// All fields are optional; a null value means the source is unknown or
+/// the field was not populated.
+class MediaProvenance {
+  const MediaProvenance({
+    this.titleSource,
+    this.artworkSource,
+    this.descriptionSource,
+    this.ratingSource,
+    this.episodeMetadataSource,
+  });
+
+  /// Provider that supplied the canonical title.
+  final String? titleSource;
+
+  /// Provider that supplied the primary artwork.
+  final String? artworkSource;
+
+  /// Provider that supplied the description/synopsis.
+  final String? descriptionSource;
+
+  /// Provider that supplied rating information.
+  final String? ratingSource;
+
+  /// Provider that supplied episode/season metadata.
+  final String? episodeMetadataSource;
+}
+import 'package:drift/drift.dart';
+
+/// Maps Flurre-internal entity IDs to provider-specific external IDs.
+///
+/// A single Flurre media item may have IDs from multiple providers
+/// (AniList, MAL, TMDB, etc.). This table is intentionally polymorphic:
+/// [entityType] distinguishes whether the [entityId] refers to a media
+/// item, season, or episode.
+///
+/// Unique constraint: one external ID per (entityType, entityId, provider)
+/// combination. Duplicate inserts via upsert replace the previous entry.
+@DataClassName('ProviderIdData')
+class ProviderIdsTable extends Table {
+  @override
+  String get tableName => 'provider_ids';
+
+  IntColumn get rowId => integer().autoIncrement()();
+
+  /// The kind of entity: 'media', 'season', or 'episode'.
+  TextColumn get entityType => text()();
+
+  /// Flurre-internal ID of the entity.
+  TextColumn get entityId => text()();
+
+  /// Stable provider key (e.g. 'anilist', 'mal', 'tmdb').
+  TextColumn get provider => text()();
+
+  /// The ID of the entity within the external provider's system.
+  TextColumn get providerSpecificId => text()();
+
+  /// Optional URL or reference on the provider's platform.
+  TextColumn get url => text().nullable()();
+
+  @override
+  List<Set<Column>> get uniqueKeys => [
+        {entityType, entityId, provider},
+      ];
+}
+import '../media.dart';
+import '../value_objects/search_result.dart';
+
+/// A resolved [Media] entity with full provenance information.
+class ResolvedMedia {
+  const ResolvedMedia({
+    required this.media,
+    required this.provenance,
+  });
+
+  /// The resolved canonical [Media] object.
+  final Media media;
+
+  /// Map from [ProviderIdentity.providerId] → provider-specific media ID.
+  ///
+  /// Preserves the chain of evidence so Flurre can later call any of the
+  /// contributing providers for deeper metadata or episode data.
+  final Map<String, String> provenance;
+}
+
+/// Contract for resolving multiple provider results into a single canonical
+/// [Media] entity.
+///
+/// Future implementations will handle:
+/// - Title normalisation across languages
+/// - Fuzzy title matching
+/// - External database cross-referencing
+/// - Confidence scoring
+/// - Conflict resolution between providers
+///
+/// For this phase the contract is defined but no merge algorithm is applied.
+abstract interface class MetadataResolver {
+  /// Attempts to resolve [providerResults] into a canonical [ResolvedMedia].
+  ///
+  /// Returns null when results are empty or resolution is not possible.
+  Future<ResolvedMedia?> resolve(List<ProviderSearchResult> providerResults);
+
+  /// Resolves a single provider result with minimal provenance.
+  ///
+  /// Useful for detail screens where only one provider was queried.
+  Future<ResolvedMedia?> resolveSingle(
+    String providerId,
+    Media media,
+  );
+}
+import '../../../../core/error/app_error.dart';
+import '../media.dart';
+import '../provider_capability.dart';
+import '../providers/metadata_provider.dart';
+import '../value_objects/provider_preference.dart';
+import '../value_objects/search_result.dart';
+import 'provider_registry.dart';
+
+/// Orchestrates search across multiple [MetadataProvider]s.
+///
+/// Provider failures are isolated: a timeout or error from one provider
+/// does not prevent results from other providers from being returned.
+///
+/// Deduplication, fuzzy matching, and title normalisation are deferred
+/// to a future phase.
+class MetadataSearchOrchestrator {
+  const MetadataSearchOrchestrator({
+    required this.registry,
+    this.preference,
+  });
+
+  final ProviderRegistry registry;
+
+  /// Optional preferred ordering of providers. When null, all eligible
+  /// metadata providers are queried in registration order.
+  final ProviderPreference? preference;
+
+  /// Searches all eligible [MetadataProvider]s for [query] in parallel.
+  ///
+  /// Providers must advertise [ProviderCapability.search] to be included.
+  /// Failures from individual providers are captured in
+  /// [AggregatedSearchResult.failures] and do not propagate to callers.
+  Future<AggregatedSearchResult> search(String query) async {
+    final providers = _orderedSearchProviders();
+
+    final successResults = <ProviderSearchResult>[];
+    final failures = <ProviderFailure>[];
+
+    await Future.wait(
+      providers.map((provider) async {
+        try {
+          final results = await provider.search(query);
+          successResults.add(
+            ProviderSearchResult(provider: provider.identity, results: results),
+          );
+        } on AppError catch (e, st) {
+          failures.add(
+            ProviderFailure(
+                provider: provider.identity, error: e, stackTrace: st),
+          );
+        } catch (e, st) {
+          failures.add(
+            ProviderFailure(
+              provider: provider.identity,
+              error: UnknownError(e.toString()),
+              stackTrace: st,
+            ),
+          );
+        }
+      }),
+    );
+
+    return AggregatedSearchResult(
+      providerResults: successResults,
+      failures: failures,
+    );
+  }
+
+  /// Searches a single named provider and returns its results directly.
+  ///
+  /// Returns null when the provider is not registered or does not support
+  /// [ProviderCapability.search].
+  Future<List<Media>?> searchWithProvider(
+    String providerId,
+    String query,
+  ) async {
+    final provider = registry.getMetadataProvider(providerId);
+    if (provider == null ||
+        !provider.identity.capabilities.contains(ProviderCapability.search)) {
+      return null;
+    }
+    return provider.search(query);
+  }
+
+  // ── Private ───────────────────────────────────────────────────────────────
+
+  List<MetadataProvider> _orderedSearchProviders() {
+    final eligible =
+        registry.metadataProvidersFor(ProviderCapability.search);
+
+    final pref = preference;
+    if (pref == null || eligible.isEmpty) return eligible;
+
+    final idToProvider = {
+      for (final p in eligible) p.identity.providerId: p,
+    };
+
+    final ordered = <MetadataProvider>[];
+    for (final id in pref.orderedProviderIds) {
+      final p = idToProvider[id];
+      if (p != null) ordered.add(p);
+    }
+
+    // Append any eligible providers not mentioned in the preference.
+    final mentioned = pref.orderedProviderIds.toSet();
+    for (final p in eligible) {
+      if (!mentioned.contains(p.identity.providerId)) ordered.add(p);
+    }
+
+    return ordered;
+  }
+}

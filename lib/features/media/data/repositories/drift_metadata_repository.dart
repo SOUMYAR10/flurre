@@ -1,3 +1,4 @@
+import 'package:drift/drift.dart';
 import '../../../../core/error/app_error.dart';
 import '../../../../data/database/app_database.dart';
 import '../../../../data/database/daos/media_dao.dart';
@@ -18,6 +19,7 @@ import '../../domain/services/provider_registry.dart';
 import '../../domain/season.dart';
 import '../../domain/value_objects/provider_preference.dart';
 import '../../domain/value_objects/search_result.dart';
+import '../../domain/services/canonical_metadata_resolver.dart';
 import 'metadata_cache_policy.dart';
 
 /// Drift-backed implementation of [MetadataRepository].
@@ -71,7 +73,9 @@ class DriftMetadataRepository implements MetadataRepository {
     final provider = registry.getMetadataProvider(providerId);
     if (provider == null) return null;
 
-    final internalId = internalIdOf(providerId, providerMediaId);
+    final existingId = await _guardDb(() => mediaDao.getCanonicalId(providerId, providerMediaId));
+    final internalId = existingId ?? internalIdOf(providerId, providerMediaId);
+
     final entry = await _guardDb(() => metadataCacheDao.getCacheEntry(
           entityType: 'media',
           entityId: internalId,
@@ -103,21 +107,33 @@ class DriftMetadataRepository implements MetadataRepository {
   // ── Resolution ────────────────────────────────────────────────────────────
 
   @override
-  Future<ResolvedMedia?> resolve(AggregatedSearchResult result) async {
-    for (final providerResult in result.providerResults) {
-      for (final media in providerResult.results) {
-        // Minimal provenance for this phase: map each contributing
-        // provider to the media ID it assigned. Merge algorithms are a
-        // future MetadataResolver concern.
-        return ResolvedMedia(
-          media: media,
-          provenance: {
-            for (final pid in media.providerIds) pid.provider: pid.id,
-          },
-        );
-      }
-    }
-    return null;
+  Future<List<ResolvedMedia>> resolve(AggregatedSearchResult result) async {
+    final resolver = CanonicalMetadataResolver(
+      preference: null,
+      lookupCanonicalId: mediaDao.getCanonicalId,
+    );
+    final resolvedList = await resolver.resolve(result.providerResults);
+
+    // Persist discovered provider ID mappings to the database so that subsequent
+    // getMedia() calls will route to the same canonical identity.
+    await _guardDb(() async {
+      await mediaDao.transaction(() async {
+        for (final resolved in resolvedList) {
+          final canonicalId = resolved.media.id;
+          for (final pid in resolved.media.providerIds) {
+            await mediaDao.upsertProviderId(ProviderIdsTableCompanion.insert(
+              entityType: 'media',
+              entityId: canonicalId,
+              provider: pid.provider,
+              providerSpecificId: pid.id,
+              url: Value(pid.url),
+            ));
+          }
+        }
+      });
+    });
+
+    return resolvedList;
   }
 
   // ── Provider fetch + persistence ──────────────────────────────────────────

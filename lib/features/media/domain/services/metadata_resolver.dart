@@ -30,10 +30,10 @@ class ResolvedMedia {
 ///
 /// For this phase the contract is defined but no merge algorithm is applied.
 abstract interface class MetadataResolver {
-  /// Attempts to resolve [providerResults] into a canonical [ResolvedMedia].
+  /// Attempts to resolve [providerResults] into a canonical list of [ResolvedMedia].
   ///
-  /// Returns null when results are empty or resolution is not possible.
-  Future<ResolvedMedia?> resolve(List<ProviderSearchResult> providerResults);
+  /// Merges results across providers that are confidently matched.
+  Future<List<ResolvedMedia>> resolve(List<ProviderSearchResult> providerResults);
 
   /// Resolves a single provider result with minimal provenance.
   ///

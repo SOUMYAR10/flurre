@@ -30,8 +30,6 @@ abstract interface class MetadataRepository {
   /// title is not found.
   Future<Media?> getMedia(String providerId, String providerMediaId);
 
-  /// Resolves multi-provider results into a canonical [ResolvedMedia].
-  ///
-  /// Returns null when resolution is not possible.
-  Future<ResolvedMedia?> resolve(AggregatedSearchResult result);
+  /// Resolves multi-provider results into a list of canonical [ResolvedMedia].
+  Future<List<ResolvedMedia>> resolve(AggregatedSearchResult result);
 }

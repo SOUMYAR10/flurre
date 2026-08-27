@@ -444,23 +444,23 @@ void main() {
     });
   });
 
-  group('DriftMetadataRepository — resolve', () {
-    test('returns first result with provider→id provenance', () async {
+  group('DriftMetadataRepository - resolve', () {
+    test('returns resolved list with provider id provenance', () async {
       provider.media = _media();
 
       final resolved = await repo.resolve(await repo.search('celestial'));
 
-      expect(resolved, isNotNull);
-      expect(resolved!.media.title, 'Celestial Vanguard');
-      expect(resolved.provenance['anilist'], '123');
+      expect(resolved.isNotEmpty, isTrue);
+      expect(resolved.first.media.title, 'Celestial Vanguard');
+      expect(resolved.first.provenance['anilist'], '123');
     });
 
-    test('empty results → null', () async {
+    test('empty results -> empty list', () async {
       provider.media = null;
 
       final resolved = await repo.resolve(await repo.search('nothing'));
 
-      expect(resolved, isNull);
+      expect(resolved, isEmpty);
     });
   });
 }

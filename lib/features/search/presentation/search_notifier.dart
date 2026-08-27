@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../media/di/media_providers.dart';
+import '../../media/domain/repositories/metadata_repository.dart';
 import '../../media/domain/services/metadata_search_orchestrator.dart';
 import 'search_state.dart';
 
@@ -19,8 +20,7 @@ class SearchNotifier extends Notifier<SearchState> {
   SearchState build() => const SearchInitial();
 
   /// The orchestrator is resolved lazily so that tests can override it.
-  MetadataSearchOrchestrator get _orchestrator =>
-      ref.read(metadataSearchOrchestratorProvider);
+  MetadataRepository get _repository => ref.read(metadataRepositoryProvider);
 
   /// Executes a search for [query].
   ///
@@ -36,9 +36,9 @@ class SearchNotifier extends Notifier<SearchState> {
     state = SearchLoading(query: trimmed);
 
     try {
-      final aggregated = await _orchestrator.search(trimmed);
-
-      final allMedia = aggregated.allMedia;
+      final aggregated = await _repository.search(trimmed);
+      final resolvedList = await _repository.resolve(aggregated);
+      final allMedia = resolvedList.map((r) => r.media).toList();
 
       if (allMedia.isEmpty && aggregated.hasFailures) {
         // Every provider failed — surface an error.
