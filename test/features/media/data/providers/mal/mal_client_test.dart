@@ -9,7 +9,12 @@ class FakeMalExecutor implements MalExecutor {
   Map<String, dynamic>? lastQueryParameters;
 
   @override
-  Future<Map<String, dynamic>> execute(String path, {Map<String, dynamic>? queryParameters}) async {
+  Future<Map<String, dynamic>> execute(
+    String path, {
+    Map<String, dynamic>? queryParameters,
+    String method = 'GET',
+    dynamic data,
+  }) async {
     lastPath = path;
     lastQueryParameters = queryParameters;
     if (error != null) throw error!;

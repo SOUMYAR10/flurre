@@ -1,17 +1,24 @@
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+
+import '../../../core/auth/oauth_client.dart';
+import '../../../core/storage/secure_storage.dart';
 
 import '../../../data/di/database_providers.dart';
 import '../data/providers/anilist/anilist_client.dart';
 import '../data/providers/anilist/anilist_provider.dart';
 import '../data/providers/mal/mal_client.dart';
+import '../data/providers/mal/mal_auth_client.dart';
 import '../data/providers/mal/mal_provider.dart';
 import '../data/providers/tenrai/tenrai_client.dart';
 import '../data/providers/tenrai/tenrai_provider.dart';
 import '../data/repositories/drift_metadata_repository.dart';
 import '../data/repositories/drift_recommendation_repository.dart';
+import '../data/services/default_account_sync_service.dart';
 import '../domain/repositories/metadata_repository.dart';
 import '../domain/repositories/recommendation_repository.dart';
+import '../domain/services/account_sync_service.dart';
 import '../domain/services/metadata_search_orchestrator.dart';
 import '../domain/services/provider_registry.dart';
 
@@ -46,16 +53,43 @@ final anilistProviderInstanceProvider = Provider<AnilistProvider>((ref) {
   return AnilistProvider(ref.watch(anilistClientProvider));
 });
 
+// ── Secure Storage & OAuth ────────────────────────────────────────────────────
+
+final secureStorageProvider = Provider<SecureStorage>((ref) {
+  return FlutterSecureStorageImpl(const FlutterSecureStorage());
+});
+
+final oauthClientProvider = Provider<OAuthClient>((ref) {
+  return FlutterWebAuthClient();
+});
+
 // ── MAL ───────────────────────────────────────────────────────────────────────
 
 final malClientIdProvider = Provider<String>((ref) {
   return const String.fromEnvironment('MAL_CLIENT_ID', defaultValue: '');
 });
 
+final malAuthClientProvider = FutureProvider<MalAuthClient>((ref) async {
+  final dio = ref.watch(mediaDioProvider);
+  final clientId = ref.watch(malClientIdProvider);
+  final oauthClient = ref.watch(oauthClientProvider);
+  final secureStorage = ref.watch(secureStorageProvider);
+  
+  final authClient = MalAuthClient(
+    clientId: clientId,
+    oauthClient: oauthClient,
+    secureStorage: secureStorage,
+    dio: dio,
+  );
+  await authClient.init();
+  return authClient;
+});
+
 final malClientProvider = Provider<MalClient>((ref) {
   final dio = ref.watch(mediaDioProvider);
   final clientId = ref.watch(malClientIdProvider);
-  return MalClient(DioMalExecutor(dio, clientId));
+  final authClient = ref.watch(malAuthClientProvider).valueOrNull; // May be null briefly
+  return MalClient(DioMalExecutor(dio, clientId, authClient), auth: authClient);
 });
 
 final malProviderInstanceProvider = Provider<MalProvider>((ref) {
@@ -88,6 +122,7 @@ final providerRegistryProvider = Provider<ProviderRegistry>((ref) {
   final mal = ref.watch(malProviderInstanceProvider);
   registry.registerMetadataProvider(mal);
   registry.registerRecommendationProvider(mal);
+  registry.registerAccountProvider(mal);
   
   final tenrai = ref.watch(tenraiProviderInstanceProvider);
   registry.registerMetadataProvider(tenrai);
@@ -95,6 +130,14 @@ final providerRegistryProvider = Provider<ProviderRegistry>((ref) {
   registry.registerEpisodeMetadataProvider(tenrai);
   
   return registry;
+});
+
+// ── Services ──────────────────────────────────────────────────────────────────
+
+final accountSyncServiceProvider = Provider<AccountSyncService>((ref) {
+  return DefaultAccountSyncService(
+    registry: ref.watch(providerRegistryProvider),
+  );
 });
 
 // ── Orchestrator ──────────────────────────────────────────────────────────────

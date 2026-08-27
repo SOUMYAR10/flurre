@@ -158,3 +158,72 @@ class MalStartSeason {
   }
 }
 
+class MalUser {
+  final int id;
+  final String name;
+  final String? picture;
+
+  MalUser({required this.id, required this.name, this.picture});
+
+  factory MalUser.fromJson(Map<String, dynamic> json) {
+    return MalUser(
+      id: json['id'] as int,
+      name: json['name'] as String,
+      picture: json['picture'] as String?,
+    );
+  }
+}
+
+class MalListStatus {
+  final String? status;
+  final int? score;
+  final int? numEpisodesWatched;
+  final bool? isRewatching;
+  final String? updatedAt;
+
+  MalListStatus({
+    this.status,
+    this.score,
+    this.numEpisodesWatched,
+    this.isRewatching,
+    this.updatedAt,
+  });
+
+  factory MalListStatus.fromJson(Map<String, dynamic> json) {
+    return MalListStatus(
+      status: json['status'] as String?,
+      score: json['score'] as int?,
+      numEpisodesWatched: json['num_episodes_watched'] as int?,
+      isRewatching: json['is_rewatching'] as bool?,
+      updatedAt: json['updated_at'] as String?,
+    );
+  }
+}
+
+class MalListEntry {
+  final MalAnime node;
+  final MalListStatus listStatus;
+
+  MalListEntry({required this.node, required this.listStatus});
+
+  factory MalListEntry.fromJson(Map<String, dynamic> json) {
+    return MalListEntry(
+      node: MalAnime.fromJson(json['node'] as Map<String, dynamic>),
+      listStatus: MalListStatus.fromJson(json['list_status'] as Map<String, dynamic>),
+    );
+  }
+}
+
+class MalListResponse {
+  final List<MalListEntry> data;
+  final MalPaging? paging;
+  
+  MalListResponse({required this.data, this.paging});
+  
+  factory MalListResponse.fromJson(Map<String, dynamic> json) {
+    return MalListResponse(
+      data: (json['data'] as List<dynamic>?)?.map((e) => MalListEntry.fromJson(e as Map<String, dynamic>)).toList() ?? [],
+      paging: json['paging'] != null ? MalPaging.fromJson(json['paging'] as Map<String, dynamic>) : null,
+    );
+  }
+}

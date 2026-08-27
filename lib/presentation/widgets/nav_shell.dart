@@ -130,6 +130,7 @@ class _WideShell extends StatelessWidget {
             onDestinationSelected: (i) =>
                 context.go(destinations[i].path),
             extended: isExtended,
+            scrollable: true,
             minWidth: FlurreDimensions.navRailMinWidth,
             minExtendedWidth: FlurreDimensions.navRailExtendedWidth,
             destinations: destinations

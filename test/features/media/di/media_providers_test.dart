@@ -36,7 +36,12 @@ class FakeMalExecutor implements MalExecutor {
   Object? error;
 
   @override
-  Future<Map<String, dynamic>> execute(String path, {Map<String, dynamic>? queryParameters}) async {
+  Future<Map<String, dynamic>> execute(
+    String path, {
+    Map<String, dynamic>? queryParameters,
+    String method = 'GET',
+    dynamic data,
+  }) async {
     if (error != null) throw error!;
     return response;
   }
