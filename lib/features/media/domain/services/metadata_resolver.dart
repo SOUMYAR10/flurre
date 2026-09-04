@@ -3,10 +3,7 @@ import '../value_objects/search_result.dart';
 
 /// A resolved [Media] entity with full provenance information.
 class ResolvedMedia {
-  const ResolvedMedia({
-    required this.media,
-    required this.provenance,
-  });
+  const ResolvedMedia({required this.media, required this.provenance});
 
   /// The resolved canonical [Media] object.
   final Media media;
@@ -33,13 +30,12 @@ abstract interface class MetadataResolver {
   /// Attempts to resolve [providerResults] into a canonical list of [ResolvedMedia].
   ///
   /// Merges results across providers that are confidently matched.
-  Future<List<ResolvedMedia>> resolve(List<ProviderSearchResult> providerResults);
+  Future<List<ResolvedMedia>> resolve(
+    List<ProviderSearchResult> providerResults,
+  );
 
   /// Resolves a single provider result with minimal provenance.
   ///
   /// Useful for detail screens where only one provider was queried.
-  Future<ResolvedMedia?> resolveSingle(
-    String providerId,
-    Media media,
-  );
+  Future<ResolvedMedia?> resolveSingle(String providerId, Media media);
 }

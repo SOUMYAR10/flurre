@@ -51,10 +51,7 @@ final class SearchEmpty extends SearchState {
 
 /// Search failed — all providers errored or an unexpected error occurred.
 final class SearchError extends SearchState {
-  const SearchError({
-    required this.query,
-    required this.message,
-  });
+  const SearchError({required this.query, required this.message});
 
   /// The query that failed.
   final String query;

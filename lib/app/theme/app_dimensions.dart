@@ -32,8 +32,8 @@ abstract final class FlurreDimensions {
 
   // ── Section row heights (card + text labels) ─────────────────────────────
   /// Height for horizontal rows of portrait [MediaCard]s.
-  /// thumb 195 + gap 4 + title 40 + genre 16 + buffer 10 = 265
-  static const double mediaRowHeight = 265.0;
+  /// thumb 195 + gap 4 + title 40 + genre 16 + buffer 10 = 265 -> 290 for safety
+  static const double mediaRowHeight = 290.0;
 
   /// Height for horizontal rows of [ContinueWatchingCard]s.
   /// thumb 112.5 + gap 4 + title 40 + buffer 15 = ~172

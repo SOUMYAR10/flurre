@@ -30,13 +30,23 @@ class DioMalExecutor implements MalExecutor {
     dynamic data,
   }) async {
     try {
-      return await _executeInner(path, queryParameters: queryParameters, method: method, data: data);
+      return await _executeInner(
+        path,
+        queryParameters: queryParameters,
+        method: method,
+        data: data,
+      );
     } on NetworkError catch (e) {
       final auth = _authClient;
       if (e.message.contains('401') && auth != null) {
         final refreshed = await auth.refresh();
         if (refreshed) {
-          return await _executeInner(path, queryParameters: queryParameters, method: method, data: data);
+          return await _executeInner(
+            path,
+            queryParameters: queryParameters,
+            method: method,
+            data: data,
+          );
         }
       }
       rethrow;
@@ -85,14 +95,14 @@ class DioMalExecutor implements MalExecutor {
         if (statusCode == 403 || statusCode == 429) {
           throw const NetworkError('MAL rate limited or forbidden.');
         }
-        
+
         if (body is Map<String, dynamic>) {
           final message = body['message'] as String? ?? 'MAL API error.';
           throw NetworkError('MAL: $message');
         }
         throw NetworkError('MAL API error: $statusCode');
       }
-      
+
       if (body == null || body.toString().isEmpty) {
         return const {};
       }
@@ -118,7 +128,8 @@ class MalClient {
   final MalExecutor _executor;
   final MalAuthClient? auth;
 
-  static const _fields = 'id,title,main_picture,alternative_titles,synopsis,mean,media_type,status,genres,num_episodes,start_season,average_episode_duration,pictures';
+  static const _fields =
+      'id,title,main_picture,alternative_titles,synopsis,mean,media_type,status,genres,num_episodes,start_season,average_episode_duration,pictures';
 
   Future<List<MalAnime>> searchAnime(String query, {int limit = 20}) async {
     final data = await _executor.execute(
@@ -126,10 +137,10 @@ class MalClient {
       queryParameters: {'q': query, 'limit': limit, 'fields': _fields},
     );
     if (data.isEmpty || data['data'] == null) return const [];
-    return MalPagedResponse<MalAnime>.fromJson(data, MalAnime.fromJson)
-        .data
-        .map((n) => n.node)
-        .toList();
+    return MalPagedResponse<MalAnime>.fromJson(
+      data,
+      MalAnime.fromJson,
+    ).data.map((n) => n.node).toList();
   }
 
   Future<MalAnime?> getAnime(int id) async {
@@ -141,28 +152,39 @@ class MalClient {
     return MalAnime.fromJson(data);
   }
 
-  Future<List<MalAnime>> getRanking(String rankingType, {int limit = 20}) async {
+  Future<List<MalAnime>> getRanking(
+    String rankingType, {
+    int limit = 20,
+  }) async {
     final data = await _executor.execute(
       '/anime/ranking',
-      queryParameters: {'ranking_type': rankingType, 'limit': limit, 'fields': _fields},
+      queryParameters: {
+        'ranking_type': rankingType,
+        'limit': limit,
+        'fields': _fields,
+      },
     );
     if (data.isEmpty || data['data'] == null) return const [];
-    return MalPagedResponse<MalAnime>.fromJson(data, MalAnime.fromJson)
-        .data
-        .map((n) => n.node)
-        .toList();
+    return MalPagedResponse<MalAnime>.fromJson(
+      data,
+      MalAnime.fromJson,
+    ).data.map((n) => n.node).toList();
   }
 
-  Future<List<MalAnime>> getSeasonal(int year, String season, {int limit = 20}) async {
+  Future<List<MalAnime>> getSeasonal(
+    int year,
+    String season, {
+    int limit = 20,
+  }) async {
     final data = await _executor.execute(
       '/anime/season/$year/$season',
       queryParameters: {'limit': limit, 'fields': _fields},
     );
     if (data.isEmpty || data['data'] == null) return const [];
-    return MalPagedResponse<MalAnime>.fromJson(data, MalAnime.fromJson)
-        .data
-        .map((n) => n.node)
-        .toList();
+    return MalPagedResponse<MalAnime>.fromJson(
+      data,
+      MalAnime.fromJson,
+    ).data.map((n) => n.node).toList();
   }
 
   Future<MalUser?> getCurrentUser() async {
@@ -182,7 +204,7 @@ class MalClient {
       'fields': 'list_status,id,title,main_picture,status,num_episodes,start_season,mean,media_type,genres',
       'limit': limit,
     };
-    
+
     do {
       String path = '/users/@me/animelist';
       if (nextUrl != null) {
@@ -197,13 +219,13 @@ class MalClient {
       final paged = MalListResponse.fromJson(data);
       allEntries.addAll(paged.data);
       nextUrl = paged.paging?.next;
-      
     } while (nextUrl != null);
 
     return allEntries;
   }
 
-  Future<void> updateListStatus(int animeId, {
+  Future<void> updateListStatus(
+    int animeId, {
     String? status,
     bool? isRewatching,
     int? score,
@@ -218,9 +240,13 @@ class MalClient {
     if (status != null) data['status'] = status;
     if (isRewatching != null) data['is_rewatching'] = isRewatching;
     if (score != null) data['score'] = score;
-    if (numWatchedEpisodes != null) data['num_watched_episodes'] = numWatchedEpisodes;
+    if (numWatchedEpisodes != null) {
+      data['num_watched_episodes'] = numWatchedEpisodes;
+    }
     if (priority != null) data['priority'] = priority;
-    if (numTimesRewatched != null) data['num_times_rewatched'] = numTimesRewatched;
+    if (numTimesRewatched != null) {
+      data['num_times_rewatched'] = numTimesRewatched;
+    }
     if (rewatchValue != null) data['rewatch_value'] = rewatchValue;
     if (tags != null) data['tags'] = tags;
     if (comments != null) data['comments'] = comments;

@@ -26,10 +26,10 @@ class FakeAccountProvider implements AccountProvider {
 
   @override
   Future<AccountUser?> get currentUser async => const AccountUser(
-        providerId: 'mal',
-        userId: '1',
-        displayName: 'TestUser',
-      );
+    providerId: 'mal',
+    userId: '1',
+    displayName: 'TestUser',
+  );
 
   Future<void> connect() async {}
 
@@ -68,9 +68,7 @@ void main() {
             return registry;
           }),
         ],
-        child: const MaterialApp(
-          home: SettingsScreen(),
-        ),
+        child: const MaterialApp(home: SettingsScreen()),
       );
     }
 
@@ -105,7 +103,9 @@ void main() {
       await tester.tap(find.text('Disconnect'));
       await tester.pumpAndSettle();
 
-      await tester.tap(find.text('Disconnect').last); // The button in the dialog
+      await tester.tap(
+        find.text('Disconnect').last,
+      ); // The button in the dialog
       await tester.pumpAndSettle();
 
       expect(fakeProvider.disconnectCalled, isTrue);
@@ -121,7 +121,7 @@ void main() {
       expect(find.text('Disconnect MyAnimeList?'), findsOneWidget);
       expect(
         find.text(
-          'Disconnecting MyAnimeList will stop account synchronization and remove the saved MyAnimeList session from Flurre. Your local library and watch history will not be deleted.',
+          'Disconnecting MyAnimeList will stop account synchronization and remove the saved session from Flurre. All imported library entries and watch progress from this provider will be permanently deleted from your local database.',
         ),
         findsOneWidget,
       );

@@ -27,6 +27,7 @@ class _FakeExecutor implements AnilistExecutor {
   Future<Map<String, dynamic>> execute(
     String query, {
     Map<String, dynamic>? variables,
+    String? token,
   }) async {
     if (error != null) throw error!;
     return response ?? {};

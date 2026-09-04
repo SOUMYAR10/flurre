@@ -23,14 +23,18 @@ class MalMapper {
 
   static List<String> _buildAlternateTitles(MalAnime dto) {
     final titles = <String>{};
-    if (dto.alternativeTitles?.en != null && dto.alternativeTitles!.en!.isNotEmpty) {
+    if (dto.alternativeTitles?.en != null &&
+        dto.alternativeTitles!.en!.isNotEmpty) {
       titles.add(dto.alternativeTitles!.en!);
     }
-    if (dto.alternativeTitles?.ja != null && dto.alternativeTitles!.ja!.isNotEmpty) {
+    if (dto.alternativeTitles?.ja != null &&
+        dto.alternativeTitles!.ja!.isNotEmpty) {
       titles.add(dto.alternativeTitles!.ja!);
     }
     if (dto.alternativeTitles?.synonyms != null) {
-      titles.addAll(dto.alternativeTitles!.synonyms!.where((s) => s.isNotEmpty));
+      titles.addAll(
+        dto.alternativeTitles!.synonyms!.where((s) => s.isNotEmpty),
+      );
     }
     return titles.toList();
   }
@@ -40,11 +44,13 @@ class MalMapper {
     if (dto.mainPicture != null) {
       final source = dto.mainPicture!.large ?? dto.mainPicture!.medium;
       if (source != null && source.isNotEmpty) {
-        artworks.add(Artwork(
-          type: ArtworkType.poster,
-          source: source,
-          providerHint: 'mal',
-        ));
+        artworks.add(
+          Artwork(
+            type: ArtworkType.poster,
+            source: source,
+            providerHint: 'mal',
+          ),
+        );
       }
     }
     return artworks;
@@ -65,10 +71,6 @@ class MalMapper {
 
   static RatingInfo? _buildRating(double? mean) {
     if (mean == null) return null;
-    return RatingInfo(
-      value: mean,
-      scale: 10.0,
-      source: 'mal',
-    );
+    return RatingInfo(value: mean, scale: 10.0, source: 'mal');
   }
 }

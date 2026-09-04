@@ -24,8 +24,9 @@ class SeasonDao extends DatabaseAccessor<AppDatabase> with _$SeasonDaoMixin {
   }
 
   Future<SeasonData?> getSeasonById(String id) {
-    return (select(seasonsTable)..where((t) => t.id.equals(id)))
-        .getSingleOrNull();
+    return (select(
+      seasonsTable,
+    )..where((t) => t.id.equals(id))).getSingleOrNull();
   }
 
   Future<void> upsertSeason(SeasonsTableCompanion entry) {
@@ -37,8 +38,7 @@ class SeasonDao extends DatabaseAccessor<AppDatabase> with _$SeasonDaoMixin {
   }
 
   Future<int> deleteSeasonsForMedia(String mediaId) {
-    return (delete(seasonsTable)..where((t) => t.mediaId.equals(mediaId)))
-        .go();
+    return (delete(seasonsTable)..where((t) => t.mediaId.equals(mediaId))).go();
   }
 
   // ── Episodes ──────────────────────────────────────────────────────────────
@@ -58,8 +58,9 @@ class SeasonDao extends DatabaseAccessor<AppDatabase> with _$SeasonDaoMixin {
   }
 
   Future<EpisodeData?> getEpisodeById(String id) {
-    return (select(episodesTable)..where((t) => t.id.equals(id)))
-        .getSingleOrNull();
+    return (select(
+      episodesTable,
+    )..where((t) => t.id.equals(id))).getSingleOrNull();
   }
 
   Future<void> upsertEpisode(EpisodesTableCompanion entry) {
@@ -71,7 +72,8 @@ class SeasonDao extends DatabaseAccessor<AppDatabase> with _$SeasonDaoMixin {
   }
 
   Future<int> deleteEpisodesForMedia(String mediaId) {
-    return (delete(episodesTable)..where((t) => t.mediaId.equals(mediaId)))
-        .go();
+    return (delete(
+      episodesTable,
+    )..where((t) => t.mediaId.equals(mediaId))).go();
   }
 }

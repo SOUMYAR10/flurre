@@ -18,8 +18,9 @@ class MediaDao extends DatabaseAccessor<AppDatabase> with _$MediaDaoMixin {
   // ── Media ─────────────────────────────────────────────────────────────────
 
   Future<MediaCacheData?> getMediaById(String id) {
-    return (select(mediaCacheTable)..where((t) => t.id.equals(id)))
-        .getSingleOrNull();
+    return (select(
+      mediaCacheTable,
+    )..where((t) => t.id.equals(id))).getSingleOrNull();
   }
 
   Future<List<MediaCacheData>> getAllMedia() {
@@ -37,11 +38,30 @@ class MediaDao extends DatabaseAccessor<AppDatabase> with _$MediaDaoMixin {
   // ── Provider IDs ──────────────────────────────────────────────────────────
 
   /// Returns the canonical entity ID for a specific provider ID, if one exists.
-  Future<String?> getCanonicalId(String provider, String providerSpecificId) async {
+  Future<String?> getCanonicalId(
+    String provider,
+    String providerSpecificId,
+  ) async {
     final query = select(providerIdsTable)
-      ..where((t) => t.entityType.equals('media') & t.provider.equals(provider) & t.providerSpecificId.equals(providerSpecificId));
-    final result = await query.getSingleOrNull();
-    return result?.entityId;
+      ..where(
+        (t) =>
+            t.entityType.equals('media') &
+            t.provider.equals(provider) &
+            t.providerSpecificId.equals(providerSpecificId),
+      );
+    final results = await query.get();
+    if (results.isEmpty) return null;
+    if (results.length == 1) return results.first.entityId;
+
+    // Multiple canonical mappings exist (e.g. an unresolved fallback ID
+    // alongside a properly resolved canonical ID like AniList).
+    // Prefer the resolved one.
+    for (final row in results) {
+      if (!row.entityId.startsWith('\$provider:')) {
+        return row.entityId;
+      }
+    }
+    return results.first.entityId;
   }
 
   /// Returns all external provider IDs for the given entity.
@@ -51,12 +71,9 @@ class MediaDao extends DatabaseAccessor<AppDatabase> with _$MediaDaoMixin {
     required String entityType,
     required String entityId,
   }) {
-    return (select(providerIdsTable)
-          ..where(
-            (t) =>
-                t.entityType.equals(entityType) &
-                t.entityId.equals(entityId),
-          ))
+    return (select(providerIdsTable)..where(
+          (t) => t.entityType.equals(entityType) & t.entityId.equals(entityId),
+        ))
         .get();
   }
 
@@ -78,21 +95,18 @@ class MediaDao extends DatabaseAccessor<AppDatabase> with _$MediaDaoMixin {
     required String entityType,
     required String entityId,
   }) {
-    return (delete(providerIdsTable)
-          ..where(
-            (t) =>
-                t.entityType.equals(entityType) &
-                t.entityId.equals(entityId),
-          ))
+    return (delete(providerIdsTable)..where(
+          (t) => t.entityType.equals(entityType) & t.entityId.equals(entityId),
+        ))
         .go();
   }
 
   // ── Artworks ──────────────────────────────────────────────────────────────
 
   Future<List<ArtworkData>> getArtworksForMedia(String mediaId) {
-    return (select(artworksTable)
-          ..where((t) => t.mediaId.equals(mediaId)))
-        .get();
+    return (select(
+      artworksTable,
+    )..where((t) => t.mediaId.equals(mediaId))).get();
   }
 
   Future<int> insertArtwork(ArtworksTableCompanion entry) {
@@ -100,8 +114,9 @@ class MediaDao extends DatabaseAccessor<AppDatabase> with _$MediaDaoMixin {
   }
 
   Future<int> deleteArtworksForMedia(String mediaId) {
-    return (delete(artworksTable)..where((t) => t.mediaId.equals(mediaId)))
-        .go();
+    return (delete(
+      artworksTable,
+    )..where((t) => t.mediaId.equals(mediaId))).go();
   }
 
   /// Atomically replaces all artworks for [mediaId].

@@ -23,10 +23,10 @@ class FakeAccountProvider implements AccountProvider {
 
   @override
   ProviderIdentity get identity => ProviderIdentity(
-        providerId: providerId,
-        displayName: 'Test $providerId',
-        capabilities: capabilities,
-      );
+    providerId: providerId,
+    displayName: 'Test $providerId',
+    capabilities: capabilities,
+  );
 
   @override
   Future<AccountUser?> get currentUser async => null;
@@ -36,11 +36,12 @@ class FakeAccountProvider implements AccountProvider {
 
   bool wasProgressWritten = false;
   WatchProgressEntry? writtenProgress;
-  
+
   WatchProgressEntry? readProgressReturn;
 
   @override
-  Future<WatchProgressEntry?> readProgress(String providerMediaId) async => readProgressReturn;
+  Future<WatchProgressEntry?> readProgress(String providerMediaId) async =>
+      readProgressReturn;
 
   @override
   Future<void> writeProgress(WatchProgressEntry progress) async {
@@ -99,7 +100,11 @@ void main() {
       registry.registerAccountProvider(p);
 
       await syncService.syncProgress(
-        const WatchProgressEntry(providerId: 'mal', providerMediaId: '42', episodesWatched: 5),
+        const WatchProgressEntry(
+          providerId: 'mal',
+          providerMediaId: '42',
+          episodesWatched: 5,
+        ),
       );
 
       expect(p.wasProgressWritten, false);
@@ -108,7 +113,10 @@ void main() {
     test('syncProgress skips if identical progress exists', () async {
       final p = FakeAccountProvider(
         providerId: 'mal',
-        capabilities: {ProviderCapability.progressWrite, ProviderCapability.progressRead},
+        capabilities: {
+          ProviderCapability.progressWrite,
+          ProviderCapability.progressRead,
+        },
       );
       p.readProgressReturn = const WatchProgressEntry(
         providerId: 'mal',
@@ -119,7 +127,12 @@ void main() {
       registry.registerAccountProvider(p);
 
       await syncService.syncProgress(
-        const WatchProgressEntry(providerId: 'mal', providerMediaId: '42', episodesWatched: 5, score: 8),
+        const WatchProgressEntry(
+          providerId: 'mal',
+          providerMediaId: '42',
+          episodesWatched: 5,
+          score: 8,
+        ),
       );
 
       expect(p.wasProgressWritten, false);

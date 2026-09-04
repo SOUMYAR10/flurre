@@ -18,8 +18,7 @@ class LibraryItemsTable extends Table {
   BoolColumn get isInWatchlist =>
       boolean().withDefault(const Constant(false))();
 
-  BoolColumn get isFavorite =>
-      boolean().withDefault(const Constant(false))();
+  BoolColumn get isFavorite => boolean().withDefault(const Constant(false))();
 
   /// UTC timestamp of the last state change.
   DateTimeColumn get updatedAt => dateTime()();

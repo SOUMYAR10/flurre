@@ -10,6 +10,8 @@ import 'package:flurre/core/error/app_error.dart';
 import 'package:flurre/features/media/di/media_providers.dart';
 import 'package:flurre/features/media/domain/artwork.dart';
 import 'package:flurre/features/media/domain/media.dart';
+import 'package:flurre/features/media/domain/models/continue_watching_entry.dart';
+import 'package:flurre/features/media/domain/episode.dart';
 import 'package:flurre/features/media/domain/provider_capability.dart';
 import 'package:flurre/features/media/domain/providers/metadata_provider.dart';
 import 'package:flurre/features/media/domain/providers/provider_identity.dart';
@@ -93,24 +95,15 @@ Media _media({
 /// Builds a [ProviderScope] with a [SearchScreen] and optional overrides.
 ///
 /// Uses a minimal GoRouter to allow navigation testing.
-Widget _buildApp({
-  List<Override> overrides = const [],
-}) {
+Widget _buildApp({List<Override> overrides = const []}) {
   final router = GoRouter(
     initialLocation: '/search',
-    routes: [
-      GoRoute(
-        path: '/search',
-        builder: (_, _) => const SearchScreen(),
-      ),
-    ],
+    routes: [GoRoute(path: '/search', builder: (_, _) => const SearchScreen())],
   );
 
   return ProviderScope(
     overrides: overrides,
-    child: MaterialApp.router(
-      routerConfig: router,
-    ),
+    child: MaterialApp.router(routerConfig: router),
   );
 }
 
@@ -119,17 +112,35 @@ class _FakeMetadataRepository implements MetadataRepository {
   final MetadataSearchOrchestrator orchestrator;
 
   @override
-  Future<AggregatedSearchResult> search(String query, {ProviderPreference? preference}) {
+  Future<AggregatedSearchResult> search(
+    String query, {
+    ProviderPreference? preference,
+  }) {
     return orchestrator.search(query);
   }
 
   @override
-  Future<Media?> getMedia(String providerId, String providerMediaId) async => null;
+  Future<Media?> getMedia(String providerId, String providerMediaId, {bool allowRefresh = true}) async =>
+      null;
+
+  @override
+  Future<List<Episode>> getEpisodes(String providerId, String providerMediaId) async => [];
+
+  @override
+  Future<List<Episode>> getEpisodesForSeason(String providerId, String seasonId) async => [];
+
+  @override
+  Future<Episode?> getEpisodeById(String providerId, String episodeId) async => null;
 
   @override
   Future<List<ResolvedMedia>> resolve(AggregatedSearchResult result) async {
-    return result.allMedia.map((m) => ResolvedMedia(media: m, provenance: {})).toList();
+    return result.allMedia
+        .map((m) => ResolvedMedia(media: m, provenance: {}))
+        .toList();
   }
+
+  @override
+  Future<void> invalidateCache(String providerId, String providerMediaId) async {}
 }
 
 /// Creates overrides that wire a [_FakeMetadataProvider] into the
@@ -168,8 +179,9 @@ void main() {
   // ── 2. Empty query does not search ──────────────────────────────────────
 
   group('Empty query handling', () {
-    testWidgets('submitting empty query does not trigger search',
-        (tester) async {
+    testWidgets('submitting empty query does not trigger search', (
+      tester,
+    ) async {
       final fakeProvider = _FakeMetadataProvider();
       final overrides = _overridesWithProvider(fakeProvider);
 
@@ -185,8 +197,9 @@ void main() {
       expect(find.text('Search anime across providers'), findsOneWidget);
     });
 
-    testWidgets('submitting whitespace-only query does not trigger search',
-        (tester) async {
+    testWidgets('submitting whitespace-only query does not trigger search', (
+      tester,
+    ) async {
       final fakeProvider = _FakeMetadataProvider();
       final overrides = _overridesWithProvider(fakeProvider);
 
@@ -204,8 +217,9 @@ void main() {
   // ── 3. Search submission triggers orchestrator ──────────────────────────
 
   group('Search submission', () {
-    testWidgets('entering text and submitting triggers orchestrator',
-        (tester) async {
+    testWidgets('entering text and submitting triggers orchestrator', (
+      tester,
+    ) async {
       final fakeProvider = _FakeMetadataProvider(
         searchResults: [_media(title: 'Naruto')],
       );
@@ -254,8 +268,9 @@ void main() {
   // ── 5. Single result renders ────────────────────────────────────────────
 
   group('Results rendering', () {
-    testWidgets('single result displays title, year, status, rating',
-        (tester) async {
+    testWidgets('single result displays title, year, status, rating', (
+      tester,
+    ) async {
       final fakeProvider = _FakeMetadataProvider(
         searchResults: [
           _media(
@@ -316,8 +331,9 @@ void main() {
   // ── 7. Empty results state ──────────────────────────────────────────────
 
   group('Empty results', () {
-    testWidgets('shows no-results message when search returns empty',
-        (tester) async {
+    testWidgets('shows no-results message when search returns empty', (
+      tester,
+    ) async {
       final fakeProvider = _FakeMetadataProvider(searchResults: []);
       final overrides = _overridesWithProvider(fakeProvider);
 
@@ -336,25 +352,27 @@ void main() {
   // ── 8. Error state ──────────────────────────────────────────────────────
 
   group('Error state', () {
-    testWidgets('shows error message and retry button when all providers fail',
-        (tester) async {
-      final fakeProvider = _FakeMetadataProvider(
-        shouldFail: true,
-        errorMessage: 'Network connection lost',
-      );
-      final overrides = _overridesWithProvider(fakeProvider);
+    testWidgets(
+      'shows error message and retry button when all providers fail',
+      (tester) async {
+        final fakeProvider = _FakeMetadataProvider(
+          shouldFail: true,
+          errorMessage: 'Network connection lost',
+        );
+        final overrides = _overridesWithProvider(fakeProvider);
 
-      await tester.pumpWidget(_buildApp(overrides: overrides));
-      await tester.pumpAndSettle();
+        await tester.pumpWidget(_buildApp(overrides: overrides));
+        await tester.pumpAndSettle();
 
-      await tester.enterText(find.byType(TextField), 'test');
-      await tester.testTextInput.receiveAction(TextInputAction.search);
-      await tester.pumpAndSettle();
+        await tester.enterText(find.byType(TextField), 'test');
+        await tester.testTextInput.receiveAction(TextInputAction.search);
+        await tester.pumpAndSettle();
 
-      expect(find.text('Network connection lost'), findsOneWidget);
-      expect(find.text('Retry'), findsOneWidget);
-      expect(find.byIcon(Icons.error_outline), findsOneWidget);
-    });
+        expect(find.text('Network connection lost'), findsOneWidget);
+        expect(find.text('Retry'), findsOneWidget);
+        expect(find.byIcon(Icons.error_outline), findsOneWidget);
+      },
+    );
   });
 
   // ── 9. Retry ────────────────────────────────────────────────────────────
@@ -364,23 +382,29 @@ void main() {
       // Start with a failing provider, then make it succeed on retry.
       var callCount = 0;
       final registry = ProviderRegistry();
-      registry.registerMetadataProvider(_CountingFakeProvider(
-        onSearch: (query) {
-          callCount++;
-          if (callCount == 1) {
-            throw const NetworkError('First attempt fails');
-          }
-          return [_media(title: 'Recovered Result')];
-        },
-      ));
+      registry.registerMetadataProvider(
+        _CountingFakeProvider(
+          onSearch: (query) {
+            callCount++;
+            if (callCount == 1) {
+              throw const NetworkError('First attempt fails');
+            }
+            return [_media(title: 'Recovered Result')];
+          },
+        ),
+      );
       final orchestrator = MetadataSearchOrchestrator(registry: registry);
       final repository = _FakeMetadataRepository(orchestrator);
 
-      await tester.pumpWidget(_buildApp(overrides: [
-        providerRegistryProvider.overrideWithValue(registry),
-        metadataSearchOrchestratorProvider.overrideWithValue(orchestrator),
-        metadataRepositoryProvider.overrideWithValue(repository),
-      ]));
+      await tester.pumpWidget(
+        _buildApp(
+          overrides: [
+            providerRegistryProvider.overrideWithValue(registry),
+            metadataSearchOrchestratorProvider.overrideWithValue(orchestrator),
+            metadataRepositoryProvider.overrideWithValue(repository),
+          ],
+        ),
+      );
       await tester.pumpAndSettle();
 
       // First search fails.
@@ -403,17 +427,14 @@ void main() {
   // ── 10. Result tap behavior ─────────────────────────────────────────────
 
   group('Result tap', () {
-    testWidgets('tapping a result navigates to detail screen',
-        (tester) async {
+    testWidgets('tapping a result navigates to detail screen', (tester) async {
       final fakeProvider = _FakeMetadataProvider(
         searchResults: [
           _media(
             id: 'fake:123',
             title: 'Tapped Anime',
-            providerIds: const [
-              ProviderId(provider: 'fake', id: '123')
-            ],
-          )
+            providerIds: const [ProviderId(provider: 'fake', id: '123')],
+          ),
         ],
       );
       final overrides = _overridesWithProvider(fakeProvider);
@@ -422,10 +443,7 @@ void main() {
       final router = GoRouter(
         initialLocation: '/search',
         routes: [
-          GoRoute(
-            path: '/search',
-            builder: (_, _) => const SearchScreen(),
-          ),
+          GoRoute(path: '/search', builder: (_, _) => const SearchScreen()),
           GoRoute(
             path: '/media/:providerId/:providerMediaId',
             builder: (context, state) {
@@ -439,9 +457,7 @@ void main() {
       await tester.pumpWidget(
         ProviderScope(
           overrides: overrides,
-          child: MaterialApp.router(
-            routerConfig: router,
-          ),
+          child: MaterialApp.router(routerConfig: router),
         ),
       );
       await tester.pumpAndSettle();
@@ -461,15 +477,11 @@ void main() {
   // ── 11. Provider-specific data not exposed ──────────────────────────────
 
   group('Provider abstraction', () {
-    testWidgets('no provider ID or AniList branding appears in UI',
-        (tester) async {
+    testWidgets('no provider ID or AniList branding appears in UI', (
+      tester,
+    ) async {
       final fakeProvider = _FakeMetadataProvider(
-        searchResults: [
-          _media(
-            id: 'anilist:12345',
-            title: 'Some Anime',
-          ),
-        ],
+        searchResults: [_media(id: 'anilist:12345', title: 'Some Anime')],
       );
       final overrides = _overridesWithProvider(fakeProvider);
 
@@ -497,8 +509,9 @@ void main() {
   // ── 12. Navigation still works ──────────────────────────────────────────
 
   group('Navigation integration', () {
-    testWidgets('navigation bar renders and search tab is functional',
-        (tester) async {
+    testWidgets('navigation bar renders and search tab is functional', (
+      tester,
+    ) async {
       tester.view.physicalSize = const Size(390, 844);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.reset);
@@ -508,13 +521,15 @@ void main() {
       );
       final overrides = _overridesWithProvider(fakeProvider);
 
-      await tester.pumpWidget(ProviderScope(
-        overrides: [
-          ...overrides,
-          homeRepositoryProvider.overrideWithValue(_FakeHomeRepository()),
-        ],
-        child: const FlurreApp(),
-      ));
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            ...overrides,
+            homeRepositoryProvider.overrideWithValue(_FakeHomeRepository()),
+          ],
+          child: const FlurreApp(),
+        ),
+      );
       await tester.pumpAndSettle();
 
       // Confirm navigation bar is present.
@@ -552,15 +567,13 @@ void main() {
 
     test('search with results produces SearchSuccess', () async {
       final container = ProviderContainer(
-        overrides: _overridesWithProvider(_FakeMetadataProvider(
-          searchResults: [_media(title: 'Result')],
-        )),
+        overrides: _overridesWithProvider(
+          _FakeMetadataProvider(searchResults: [_media(title: 'Result')]),
+        ),
       );
       addTearDown(container.dispose);
 
-      await container
-          .read(searchNotifierProvider.notifier)
-          .search('test');
+      await container.read(searchNotifierProvider.notifier).search('test');
 
       final state = container.read(searchNotifierProvider);
       expect(state, isA<SearchSuccess>());
@@ -573,9 +586,7 @@ void main() {
       );
       addTearDown(container.dispose);
 
-      await container
-          .read(searchNotifierProvider.notifier)
-          .search('nothing');
+      await container.read(searchNotifierProvider.notifier).search('nothing');
 
       final state = container.read(searchNotifierProvider);
       expect(state, isA<SearchEmpty>());
@@ -589,9 +600,7 @@ void main() {
       );
       addTearDown(container.dispose);
 
-      await container
-          .read(searchNotifierProvider.notifier)
-          .search('test');
+      await container.read(searchNotifierProvider.notifier).search('test');
 
       final state = container.read(searchNotifierProvider);
       expect(state, isA<SearchError>());
@@ -604,12 +613,9 @@ void main() {
       );
       addTearDown(container.dispose);
 
-      await container
-          .read(searchNotifierProvider.notifier)
-          .search('');
+      await container.read(searchNotifierProvider.notifier).search('');
 
-      expect(
-          container.read(searchNotifierProvider), isA<SearchInitial>());
+      expect(container.read(searchNotifierProvider), isA<SearchInitial>());
       expect(fakeProvider.searchCallCount, 0);
     });
 
@@ -620,9 +626,7 @@ void main() {
       );
       addTearDown(container.dispose);
 
-      await container
-          .read(searchNotifierProvider.notifier)
-          .search('retrytest');
+      await container.read(searchNotifierProvider.notifier).search('retrytest');
       expect(fakeProvider.searchCallCount, 1);
 
       await container.read(searchNotifierProvider.notifier).retry();
@@ -677,7 +681,9 @@ class _FakeHomeRepository implements HomeRepository {
   @override
   Future<List<Media>> getFeatured() async => [];
   @override
-  Future<List<Media>> getContinueWatching() async => [];
+  Future<List<ContinueWatchingEntry>> getContinueWatching({int limit = 30, int offset = 0}) async => [];
+  @override
+  Future<List<ContinueWatchingEntry>> getHistory({int limit = 30, int offset = 0}) async => [];
   @override
   Future<List<Media>> getDiscover() async => [];
   @override

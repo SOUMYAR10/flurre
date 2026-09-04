@@ -17,7 +17,10 @@ import 'anilist_mapper.dart';
 /// No authentication is required for these operations.
 /// Account/list/progress capabilities are NOT implemented here.
 class AnilistProvider
-    implements MetadataProvider, RecommendationProvider, EpisodeMetadataProvider {
+    implements
+        MetadataProvider,
+        RecommendationProvider,
+        EpisodeMetadataProvider {
   AnilistProvider(this._client);
 
   final AnilistClient _client;
@@ -69,16 +72,24 @@ class AnilistProvider
   }
 
   @override
-  Future<Episode?> getEpisode(
-    String providerMediaId,
-    int episodeNumber,
-  ) async {
+  Future<List<Episode>> getEpisodesForSeason(String seasonId) async {
+    return const [];
+  }
+
+  @override
+  Future<Episode?> getEpisode(String providerMediaId, int episodeNumber) async {
     final episodes = await getEpisodes(providerMediaId);
     try {
       return episodes.firstWhere((e) => e.episodeNumber == episodeNumber);
     } catch (_) {
       return null;
     }
+  }
+
+  @override
+  Future<Episode?> getEpisodeById(String episodeId) async {
+    // AniList does not expose a single episode endpoint by episode ID in our client.
+    return null;
   }
 
   // ── RecommendationProvider ─────────────────────────────────────────────────

@@ -15,8 +15,7 @@ class MediaCacheTable extends Table {
   TextColumn get title => text()();
 
   /// JSON-encoded list of alternate title strings.
-  TextColumn get alternateTitles =>
-      text().withDefault(const Constant('[]'))();
+  TextColumn get alternateTitles => text().withDefault(const Constant('[]'))();
 
   TextColumn get description => text().nullable()();
 

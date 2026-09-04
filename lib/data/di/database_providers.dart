@@ -7,6 +7,7 @@ import '../database/daos/metadata_cache_dao.dart';
 import '../database/daos/provider_preference_dao.dart';
 import '../database/daos/season_dao.dart';
 import '../database/daos/watch_progress_dao.dart';
+import '../database/daos/playlist_dao.dart';
 
 /// Provides the application [AppDatabase] singleton.
 ///
@@ -60,4 +61,10 @@ final providerPreferenceDaoProvider = Provider<ProviderPreferenceDao>(
 final metadataCacheDaoProvider = Provider<MetadataCacheDao>(
   (ref) => ref.watch(appDatabaseProvider).metadataCacheDao,
   name: 'metadataCacheDaoProvider',
+);
+
+/// Provides [PlaylistDao].
+final playlistDaoProvider = Provider<PlaylistDao>(
+  (ref) => ref.watch(appDatabaseProvider).playlistDao,
+  name: 'playlistDaoProvider',
 );

@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 
 import '../../../../../core/auth/oauth_client.dart';
 import '../../../../../core/storage/secure_storage.dart';
@@ -47,10 +48,7 @@ class MalAuthClient {
     final values = List<int>.generate(128, (_) => random.nextInt(256));
     const chars =
         'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-._~';
-    return List.generate(
-      128,
-      (i) => chars[values[i] % chars.length],
-    ).join();
+    return List.generate(128, (i) => chars[values[i] % chars.length]).join();
   }
 
   /// Generates a cryptographically random `state` value.
@@ -77,14 +75,16 @@ class MalAuthClient {
 
     final callbackCfg = oauthClient.callbackConfig;
 
-    final authUri = Uri.parse(_authUrl).replace(queryParameters: {
-      'response_type': 'code',
-      'client_id': clientId,
-      'redirect_uri': callbackCfg.redirectUri,
-      'code_challenge': codeChallenge,
-      'code_challenge_method': 'plain',
-      'state': state,
-    });
+    final authUri = Uri.parse(_authUrl).replace(
+      queryParameters: {
+        'response_type': 'code',
+        'client_id': clientId,
+        'redirect_uri': callbackCfg.redirectUri,
+        'code_challenge': codeChallenge,
+        'code_challenge_method': 'plain',
+        'state': state,
+      },
+    );
 
     final resultUrl = await oauthClient.authenticate(url: authUri.toString());
 
@@ -161,7 +161,16 @@ class MalAuthClient {
   // ── State helpers ─────────────────────────────────────────────────────────
 
   Future<void> init() async {
-    _cachedAccessToken = await secureStorage.read(_accessTokenKey);
+    try {
+      // Add a 5-second timeout to prevent secure storage hangs on Windows
+      _cachedAccessToken = await secureStorage
+          .read(_accessTokenKey)
+          .timeout(const Duration(seconds: 5));
+    } catch (e) {
+      // If secure storage fails or times out, debug log but don't crash.
+      // Token will be read on-demand when needed.
+      debugPrint('MAL secure storage init failed: $e');
+    }
   }
 
   bool get isAuthenticated => _cachedAccessToken != null;

@@ -12,9 +12,9 @@ class ProviderPreferenceDao extends DatabaseAccessor<AppDatabase>
   ProviderPreferenceDao(super.db);
 
   Future<ProviderPreferenceData?> getPreference(String feature) {
-    return (select(providerPreferencesTable)
-          ..where((t) => t.feature.equals(feature)))
-        .getSingleOrNull();
+    return (select(
+      providerPreferencesTable,
+    )..where((t) => t.feature.equals(feature))).getSingleOrNull();
   }
 
   Future<List<ProviderPreferenceData>> getAllPreferences() {
@@ -26,8 +26,8 @@ class ProviderPreferenceDao extends DatabaseAccessor<AppDatabase>
   }
 
   Future<int> deletePreference(String feature) {
-    return (delete(providerPreferencesTable)
-          ..where((t) => t.feature.equals(feature)))
-        .go();
+    return (delete(
+      providerPreferencesTable,
+    )..where((t) => t.feature.equals(feature))).go();
   }
 }

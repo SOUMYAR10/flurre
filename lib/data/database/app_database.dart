@@ -8,6 +8,7 @@ import 'daos/metadata_cache_dao.dart';
 import 'daos/provider_preference_dao.dart';
 import 'daos/season_dao.dart';
 import 'daos/watch_progress_dao.dart';
+import 'daos/playlist_dao.dart';
 import 'tables/artworks_table.dart';
 import 'tables/episodes_table.dart';
 import 'tables/library_items_table.dart';
@@ -17,6 +18,8 @@ import 'tables/provider_ids_table.dart';
 import 'tables/provider_preferences_table.dart';
 import 'tables/seasons_table.dart';
 import 'tables/watch_progress_table.dart';
+import 'tables/playlists_table.dart';
+import 'tables/playlist_items_table.dart';
 
 part 'app_database.g.dart';
 
@@ -39,6 +42,8 @@ part 'app_database.g.dart';
     LibraryItemsTable,
     ProviderPreferencesTable,
     MetadataCacheEntriesTable,
+    PlaylistsTable,
+    PlaylistItemsTable,
   ],
   daos: [
     MediaDao,
@@ -47,6 +52,7 @@ part 'app_database.g.dart';
     LibraryDao,
     ProviderPreferenceDao,
     MetadataCacheDao,
+    PlaylistDao,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -63,21 +69,25 @@ class AppDatabase extends _$AppDatabase {
   static final AppDatabase instance = AppDatabase._();
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
-        onCreate: (Migrator m) async {
-          await m.createAll();
-        },
-        onUpgrade: (Migrator m, int from, int to) async {
-          // Future migrations go here, keyed on [from] and [to] versions.
-        },
-        beforeOpen: (details) async {
-          // Enable SQLite foreign-key enforcement for every connection.
-          await customStatement('PRAGMA foreign_keys = ON');
-        },
-      );
+    onCreate: (Migrator m) async {
+      await m.createAll();
+    },
+    onUpgrade: (Migrator m, int from, int to) async {
+      if (from < 2) {
+        await m.addColumn(watchProgressTable, watchProgressTable.episodeNumber);
+        await m.addColumn(watchProgressTable, watchProgressTable.episodeTitle);
+        await m.addColumn(watchProgressTable, watchProgressTable.thumbnailUrl);
+      }
+    },
+    beforeOpen: (details) async {
+      // Enable SQLite foreign-key enforcement for every connection.
+      await customStatement('PRAGMA foreign_keys = ON');
+    },
+  );
 
   static QueryExecutor _openConnection() {
     return driftDatabase(name: AppConstants.databaseName);

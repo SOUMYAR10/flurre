@@ -1,4 +1,5 @@
 import '../domain/media.dart';
+import '../domain/episode.dart';
 
 /// Immutable state hierarchy for the media detail screen.
 sealed class MediaDetailState {
@@ -12,8 +13,14 @@ final class MediaDetailLoading extends MediaDetailState {
 
 /// Detail data loaded successfully.
 final class MediaDetailLoaded extends MediaDetailState {
-  const MediaDetailLoaded({required this.media});
+  const MediaDetailLoaded({
+    required this.media,
+    required this.episodes,
+    this.isFetchingSeason = false,
+  });
   final Media media;
+  final List<Episode> episodes;
+  final bool isFetchingSeason;
 }
 
 /// Detail data failed to load.

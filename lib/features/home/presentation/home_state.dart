@@ -1,4 +1,5 @@
 import '../../media/domain/media.dart';
+import '../../media/domain/models/continue_watching_entry.dart';
 
 /// Immutable state for the home screen.
 sealed class HomeState {
@@ -21,7 +22,7 @@ final class HomeLoaded extends HomeState {
   });
 
   final List<Media> featured;
-  final List<Media> continueWatching;
+  final List<ContinueWatchingEntry> continueWatching;
   final List<Media> watchlist;
   final List<Media> recentlyWatched;
   final List<Media> discover;

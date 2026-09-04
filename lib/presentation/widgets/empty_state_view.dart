@@ -22,11 +22,7 @@ class EmptyStateView extends StatelessWidget {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(
-              icon,
-              size: 48,
-              color: FlurreColors.textDisabled,
-            ),
+            Icon(icon, size: 48, color: FlurreColors.textDisabled),
             const SizedBox(height: FlurreDimensions.spaceSM),
             Text(
               message,

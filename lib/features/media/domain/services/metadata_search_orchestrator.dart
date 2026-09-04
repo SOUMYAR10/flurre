@@ -14,10 +14,7 @@ import 'provider_registry.dart';
 /// Deduplication, fuzzy matching, and title normalisation are deferred
 /// to a future phase.
 class MetadataSearchOrchestrator {
-  const MetadataSearchOrchestrator({
-    required this.registry,
-    this.preference,
-  });
+  const MetadataSearchOrchestrator({required this.registry, this.preference});
 
   final ProviderRegistry registry;
 
@@ -46,7 +43,10 @@ class MetadataSearchOrchestrator {
         } on AppError catch (e, st) {
           failures.add(
             ProviderFailure(
-                provider: provider.identity, error: e, stackTrace: st),
+              provider: provider.identity,
+              error: e,
+              stackTrace: st,
+            ),
           );
         } catch (e, st) {
           failures.add(
@@ -85,15 +85,12 @@ class MetadataSearchOrchestrator {
   // ── Private ───────────────────────────────────────────────────────────────
 
   List<MetadataProvider> _orderedSearchProviders() {
-    final eligible =
-        registry.metadataProvidersFor(ProviderCapability.search);
+    final eligible = registry.metadataProvidersFor(ProviderCapability.search);
 
     final pref = preference;
     if (pref == null || eligible.isEmpty) return eligible;
 
-    final idToProvider = {
-      for (final p in eligible) p.identity.providerId: p,
-    };
+    final idToProvider = {for (final p in eligible) p.identity.providerId: p};
 
     final ordered = <MetadataProvider>[];
     for (final id in pref.orderedProviderIds) {

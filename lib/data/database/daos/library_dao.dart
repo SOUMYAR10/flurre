@@ -17,10 +17,13 @@ class LibraryDao extends DatabaseAccessor<AppDatabase>
         .getSingleOrNull();
   }
 
-  Future<List<LibraryItemData>> getAllLibraryItems() {
-    return (select(libraryItemsTable)
-          ..orderBy([(t) => OrderingTerm.desc(t.addedAt)]))
-        .get();
+  Future<List<LibraryItemData>> getAllLibraryItems({int? limit, int? offset}) {
+    final query = select(libraryItemsTable)
+          ..orderBy([(t) => OrderingTerm.desc(t.addedAt)]);
+    if (limit != null) {
+      query.limit(limit, offset: offset);
+    }
+    return query.get();
   }
 
   Future<List<LibraryItemData>> getWatchlist() {

@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:flurre/features/media/data/providers/tenrai/tenrai_client.dart';
+import 'package:flurre/features/media/domain/services/provider_registry.dart';
 
 class FakeTenraiExecutor implements TenraiExecutor {
   Map<String, dynamic> response = {};
@@ -25,7 +26,7 @@ class FakeAnilistExecutor implements AnilistExecutor {
   Object? error;
   
   @override
-  Future<Map<String, dynamic>> execute(String query, {Map<String, dynamic>? variables}) async {
+  Future<Map<String, dynamic>> execute(String query, {Map<String, dynamic>? variables, String? token}) async {
     if (error != null) throw error!;
     return response;
   }
@@ -67,6 +68,13 @@ void main() {
           malClientProvider.overrideWithValue(MalClient(malExecutor)),
           tenraiClientProvider.overrideWithValue(TenraiClient(tenraiExecutor)),
           appDatabaseProvider.overrideWithValue(db),
+          providerRegistryProvider.overrideWith((ref) {
+            final registry = ProviderRegistry();
+            registry.registerMetadataProvider(ref.watch(anilistProviderInstanceProvider));
+            registry.registerMetadataProvider(ref.watch(malProviderInstanceProvider));
+            registry.registerMetadataProvider(ref.watch(tenraiProviderInstanceProvider));
+            return registry;
+          }),
         ],
       );
     });
@@ -129,7 +137,7 @@ void main() {
         }
       };
       
-      malExecutor.error = Exception('MAL failed');
+      malExecutor.error = Exception('MAL API failure');
       
       tenraiExecutor.response = {
         'pagination': {'last_visible_page': 1, 'has_next_page': false},

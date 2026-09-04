@@ -36,12 +36,9 @@ void main() {
       executor.response = {
         'data': [
           {
-            'node': {
-              'id': 1,
-              'title': 'Test Anime',
-            }
-          }
-        ]
+            'node': {'id': 1, 'title': 'Test Anime'},
+          },
+        ],
       };
 
       final result = await client.searchAnime('Test');
@@ -57,10 +54,7 @@ void main() {
     });
 
     test('getAnime returns MalAnime when found', () async {
-      executor.response = {
-        'id': 1,
-        'title': 'Test Anime',
-      };
+      executor.response = {'id': 1, 'title': 'Test Anime'};
 
       final result = await client.getAnime(1);
       expect(result, isNotNull);

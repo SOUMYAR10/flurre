@@ -1,14 +1,16 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/theme/app_colors.dart';
 import '../../app/theme/app_dimensions.dart';
 import '../../app/theme/app_text_styles.dart';
+import '../../features/media/di/media_providers.dart';
 import 'network_image_view.dart';
 import '../../features/media/domain/artwork.dart';
 import '../../features/media/domain/media.dart';
 
 /// A portrait-oriented card representing a single [Media].
-class MediaCard extends StatelessWidget {
+class MediaCard extends ConsumerWidget {
   const MediaCard({
     super.key,
     required this.item,
@@ -21,13 +23,23 @@ class MediaCard extends StatelessWidget {
   final double width;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    // If the item doesn't have an artwork, it might be a placeholder.
+    // We lazily watch the network provider so it fetches in the background.
+    Media displayItem = item;
+    if (displayItem.artworks.isEmpty) {
+      final asyncMedia = ref.watch(mediaItemProvider(item.id));
+      if (asyncMedia.hasValue && asyncMedia.value != null) {
+        displayItem = asyncMedia.value!;
+      }
+    }
+
     final thumbHeight = width / FlurreDimensions.mediaCardAspectRatio;
-    final posterUrl = _findPosterUrl();
-    final firstGenre = item.genres.isNotEmpty ? item.genres.first : '';
+    final posterUrl = _findPosterUrl(displayItem);
+    final firstGenre = displayItem.genres.isNotEmpty ? displayItem.genres.first : '';
 
     return Semantics(
-      label: item.title,
+      label: displayItem.title,
       button: onTap != null,
       child: GestureDetector(
         onTap: onTap,
@@ -44,7 +56,7 @@ class MediaCard extends StatelessWidget {
               ),
               const SizedBox(height: FlurreDimensions.spaceXS),
               Text(
-                item.title,
+                displayItem.title,
                 style: FlurreTextStyles.labelLarge,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
@@ -63,11 +75,11 @@ class MediaCard extends StatelessWidget {
     );
   }
 
-  String? _findPosterUrl() {
-    for (final artwork in item.artworks) {
+  String? _findPosterUrl(Media m) {
+    for (final artwork in m.artworks) {
       if (artwork.type == ArtworkType.poster) return artwork.source;
     }
-    return item.artworks.isNotEmpty ? item.artworks.first.source : null;
+    return m.artworks.isNotEmpty ? m.artworks.first.source : null;
   }
 }
 
@@ -94,18 +106,14 @@ class _CardThumbnail extends StatelessWidget {
           child: Stack(
             fit: StackFit.expand,
             children: [
-              if (imageUrl != null)
-                NetworkImageView(imageUrl: imageUrl),
+              if (imageUrl != null) NetworkImageView(imageUrl: imageUrl),
               // Subtle top-left sheen for depth
               const DecoratedBox(
                 decoration: BoxDecoration(
                   gradient: LinearGradient(
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
-                    colors: [
-                      FlurreColors.thumbnailSheen,
-                      Colors.transparent,
-                    ],
+                    colors: [FlurreColors.thumbnailSheen, Colors.transparent],
                   ),
                 ),
               ),

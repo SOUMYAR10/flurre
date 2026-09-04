@@ -35,6 +35,9 @@ dependencies:
   # Image caching
   cached_network_image: ^3.4.1
   flutter_web_auth_2: ^5.1.0
+  xml: ^7.0.1
+  mutex: ^3.1.0
+  url_launcher: ^6.3.2
 
 dev_dependencies:
   flutter_test:
@@ -42,9 +45,12 @@ dev_dependencies:
   flutter_lints: ^6.0.0
 
   # Code generation
-  build_runner: ^2.4.14
+  build_runner: ^2.15.1
   json_serializable: ^6.9.0
   drift_dev: ^2.22.1
+  http_mock_adapter: ^0.6.1
+  mockito: ^5.6.4
+  build_test: ^3.5.16
 
 flutter:
   uses-material-design: true

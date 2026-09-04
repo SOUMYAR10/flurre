@@ -13,11 +13,7 @@ import '../../media/domain/media.dart';
 /// and episode count when available. Only uses normalized domain data —
 /// no provider-specific information is displayed.
 class SearchResultCard extends StatelessWidget {
-  const SearchResultCard({
-    super.key,
-    required this.media,
-    this.onTap,
-  });
+  const SearchResultCard({super.key, required this.media, this.onTap});
 
   final Media media;
   final VoidCallback? onTap;
@@ -75,13 +71,9 @@ class SearchResultCard extends StatelessWidget {
                       runSpacing: FlurreDimensions.spaceXS,
                       children: [
                         if (media.releaseYear != null)
-                          _MetadataChip(
-                            label: media.releaseYear.toString(),
-                          ),
+                          _MetadataChip(label: media.releaseYear.toString()),
                         if (media.status != null)
-                          _MetadataChip(
-                            label: _formatStatus(media.status!),
-                          ),
+                          _MetadataChip(label: _formatStatus(media.status!)),
                         if (media.rating?.normalized != null)
                           _MetadataChip(
                             label:

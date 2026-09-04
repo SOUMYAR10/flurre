@@ -1,11 +1,5 @@
 /// The visual role of an artwork asset.
-enum ArtworkType {
-  poster,
-  backdrop,
-  thumbnail,
-  logo,
-  banner,
-}
+enum ArtworkType { poster, backdrop, thumbnail, logo, banner }
 
 /// An immutable reference to a single artwork asset.
 ///

@@ -5,10 +5,13 @@ import '../../app/theme/app_dimensions.dart';
 import '../../app/theme/app_text_styles.dart';
 import 'network_image_view.dart';
 import '../../features/media/domain/artwork.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../features/media/di/media_providers.dart';
+import '../../features/media/domain/models/continue_watching_entry.dart';
 import '../../features/media/domain/media.dart';
 
-/// A landscape card for a [Media] acting as a continue watching item.
-class ContinueWatchingCard extends StatelessWidget {
+/// A landscape card for a [ContinueWatchingEntry] acting as a continue watching item.
+class ContinueWatchingCard extends ConsumerWidget {
   const ContinueWatchingCard({
     super.key,
     required this.item,
@@ -16,17 +19,36 @@ class ContinueWatchingCard extends StatelessWidget {
     this.width = FlurreDimensions.continueCardWidth,
   });
 
-  final Media item;
+  final ContinueWatchingEntry item;
   final VoidCallback? onTap;
   final double width;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    Media displayMedia = item.media;
+    final isPlaceholderTitle = displayMedia.title == displayMedia.id.split(':').last || 
+                               displayMedia.title == displayMedia.providerIds.firstOrNull?.id;
+                               
+    if (displayMedia.artworks.isEmpty || isPlaceholderTitle) {
+      final asyncMedia = ref.watch(mediaItemProvider(displayMedia.id));
+      if (asyncMedia.hasValue && asyncMedia.value != null) {
+        displayMedia = asyncMedia.value!;
+      }
+    }
+
     final thumbHeight = width / FlurreDimensions.continueCardAspectRatio;
-    final backdropUrl = _findBackdropUrl();
+    final backdropUrl = item.episode?.thumbnail?.source ?? _findBackdropUrl(displayMedia);
+    
+    // Duration remaining text
+    String? timeLeftText;
+    if (item.episode?.durationSeconds != null && item.progress > 0 && item.progress < 1.0) {
+      final remainingSecs = (item.episode!.durationSeconds! * (1.0 - item.progress)).round();
+      final mins = (remainingSecs / 60).round();
+      timeLeftText = '${mins}m left';
+    }
 
     return Semantics(
-      label: '${item.title}. Resume.',
+      label: '${displayMedia.title}. Resume.',
       button: onTap != null,
       child: GestureDetector(
         onTap: onTap,
@@ -36,10 +58,9 @@ class ContinueWatchingCard extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: [
-              // ── Thumbnail + progress ────────────────────────────────────
+              // ── Thumbnail + progress ──
               ClipRRect(
-                borderRadius:
-                    BorderRadius.circular(FlurreDimensions.radiusMD),
+                borderRadius: BorderRadius.circular(FlurreDimensions.radiusMD),
                 child: SizedBox(
                   width: width,
                   height: thumbHeight,
@@ -63,28 +84,62 @@ class ContinueWatchingCard extends StatelessWidget {
                             ),
                           ),
                         ),
-                        // Play icon
-                        const Center(
-                          child: Icon(
-                            Icons.play_circle_rounded,
-                            color: FlurreColors.playIconMedium,
-                            size: 34,
-                          ),
-                        ),
-                        // Progress bar pinned to bottom edge
-                        const Positioned(
-                          bottom: 0,
-                          left: 0,
-                          right: 0,
-                          child: LinearProgressIndicator(
-                            value: 0.5, // Mocked for phase 8B since progress isn't easily returned from home repo
-                            backgroundColor: FlurreColors.progressTrack,
-                            valueColor: AlwaysStoppedAnimation<Color>(
-                              FlurreColors.progressFill,
+                        // Watched overlay
+                        if (item.progress >= 1.0)
+                          Container(
+                            color: Colors.black.withValues(alpha: 0.5),
+                            child: const Center(
+                              child: Text(
+                                'Watched',
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
                             ),
-                            minHeight: 3,
+                          )
+                        else
+                          // Play icon
+                          const Center(
+                            child: Icon(
+                              Icons.play_circle_rounded,
+                              color: FlurreColors.playIconMedium,
+                              size: 34,
+                            ),
                           ),
-                        ),
+                        // Time left badge
+                        if (timeLeftText != null)
+                          Positioned(
+                            bottom: 8,
+                            right: 8,
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+                              color: Colors.black.withValues(alpha: 0.7),
+                              child: Text(
+                                timeLeftText,
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                          ),
+                        // Progress bar pinned to bottom edge
+                        if (item.progress > 0)
+                          Positioned(
+                            bottom: 0,
+                            left: 0,
+                            right: 0,
+                            child: LinearProgressIndicator(
+                              value: item.progress,
+                              backgroundColor: FlurreColors.progressTrack,
+                              valueColor: const AlwaysStoppedAnimation<Color>(
+                                FlurreColors.primary, 
+                              ),
+                              minHeight: 3,
+                            ),
+                          ),
                       ],
                     ),
                   ),
@@ -92,9 +147,18 @@ class ContinueWatchingCard extends StatelessWidget {
               ),
               const SizedBox(height: FlurreDimensions.spaceXS),
               Text(
-                item.title,
+                displayMedia.title.toUpperCase(),
+                style: FlurreTextStyles.labelMedium.copyWith(color: FlurreColors.textSecondary, fontSize: 10, fontWeight: FontWeight.bold),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+              const SizedBox(height: FlurreDimensions.spaceXXS),
+              Text(
+                item.episode != null 
+                    ? 'E${item.episode!.episodeNumber} \u2022 ${item.episode!.title ?? "Episode ${item.episode!.episodeNumber}"}'
+                    : displayMedia.title,
                 style: FlurreTextStyles.labelLarge,
-                maxLines: 2,
+                maxLines: 1,
                 overflow: TextOverflow.ellipsis,
               ),
             ],
@@ -104,14 +168,14 @@ class ContinueWatchingCard extends StatelessWidget {
     );
   }
 
-  String? _findBackdropUrl() {
-    for (final artwork in item.artworks) {
+  String? _findBackdropUrl(Media m) {
+    for (final artwork in m.artworks) {
       if (artwork.type == ArtworkType.backdrop) return artwork.source;
     }
     // Fall back to poster if no backdrop
-    for (final artwork in item.artworks) {
+    for (final artwork in item.media.artworks) {
       if (artwork.type == ArtworkType.poster) return artwork.source;
     }
-    return item.artworks.isNotEmpty ? item.artworks.first.source : null;
+    return m.artworks.isNotEmpty ? m.artworks.first.source : null;
   }
 }

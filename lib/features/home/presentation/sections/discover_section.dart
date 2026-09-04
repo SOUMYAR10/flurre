@@ -36,7 +36,9 @@ class DiscoverSection extends StatelessWidget {
             ),
             child: Text(
               'No items found.',
-              style: FlurreTextStyles.bodyMedium.copyWith(color: FlurreColors.textDisabled),
+              style: FlurreTextStyles.bodyMedium.copyWith(
+                color: FlurreColors.textDisabled,
+              ),
             ),
           ),
         ],
@@ -64,9 +66,9 @@ class DiscoverSection extends StatelessWidget {
                 MediaCard(
                   item: item,
                   onTap: () {
-                    if (item.providerIds.isNotEmpty) {
-                      final pid = item.providerIds.first;
-                      context.push('/media/${pid.provider}/${pid.id}');
+                    final parts = item.id.split(':');
+                    if (parts.length >= 2) {
+                      context.push('/media/${parts[0]}/${parts[1]}');
                     }
                   },
                 ),

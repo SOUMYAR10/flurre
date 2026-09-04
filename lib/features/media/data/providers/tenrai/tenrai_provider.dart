@@ -9,7 +9,11 @@ import '../../../domain/providers/recommendation_provider.dart';
 import 'tenrai_client.dart';
 import 'tenrai_mapper.dart';
 
-class TenraiProvider implements MetadataProvider, RecommendationProvider, EpisodeMetadataProvider {
+class TenraiProvider
+    implements
+        MetadataProvider,
+        RecommendationProvider,
+        EpisodeMetadataProvider {
   TenraiProvider(this._client);
 
   final TenraiClient _client;
@@ -56,7 +60,7 @@ class TenraiProvider implements MetadataProvider, RecommendationProvider, Episod
     if (id == null) {
       throw NetworkError('Tenrai: invalid media ID "$providerMediaId".');
     }
-    
+
     final episodes = <Episode>[];
     int page = 1;
     bool hasNextPage = true;
@@ -66,9 +70,9 @@ class TenraiProvider implements MetadataProvider, RecommendationProvider, Episod
       if (response == null || response.data.isEmpty) {
         break;
       }
-      
+
       episodes.addAll(response.data.map((e) => TenraiMapper.toEpisode(e, id)));
-      
+
       hasNextPage = response.pagination.hasNextPage;
       page++;
     }
@@ -77,16 +81,21 @@ class TenraiProvider implements MetadataProvider, RecommendationProvider, Episod
   }
 
   @override
+  Future<List<Episode>> getEpisodesForSeason(String seasonId) async {
+    return const [];
+  }
+
+  @override
   Future<Episode?> getEpisode(String providerMediaId, int episodeNumber) async {
     // Tenrai doesn't seem to have a single episode endpoint in our DTOs,
-    // so we can fallback to finding it in the paginated list, 
+    // so we can fallback to finding it in the paginated list,
     // or just return null if not strictly required to be efficient.
     // Let's implement a naive fetch.
     final id = int.tryParse(providerMediaId);
     if (id == null) {
       throw NetworkError('Tenrai: invalid media ID "$providerMediaId".');
     }
-    
+
     // Calculate page based on 100 episodes per page (Jikan default)
     // For safety, let's just use the full fetch or a targeted page if known,
     // but since page size is typically 100, page = ceil(episodeNumber/100).
@@ -99,6 +108,12 @@ class TenraiProvider implements MetadataProvider, RecommendationProvider, Episod
         }
       }
     }
+    return null;
+  }
+
+  @override
+  Future<Episode?> getEpisodeById(String episodeId) async {
+    // Tenrai does not have a single episode lookup by global ID
     return null;
   }
 

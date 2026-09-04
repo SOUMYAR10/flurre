@@ -8,8 +8,11 @@ import 'package:flurre/features/home/di/home_providers.dart';
 import 'package:flurre/features/home/presentation/home_screen.dart';
 import 'package:flurre/features/media/domain/artwork.dart';
 import 'package:flurre/features/media/domain/media.dart';
+import 'package:flurre/features/media/domain/models/continue_watching_entry.dart';
 import 'package:flurre/features/media/domain/provider_id.dart';
 import 'package:flurre/features/media/domain/repositories/home_repository.dart';
+import 'package:flurre/features/media/domain/repositories/metadata_repository.dart';
+import 'package:flurre/features/media/di/media_providers.dart';
 
 // ── Fake Home Repository ───────────────────────────────────────────────────
 
@@ -31,10 +34,17 @@ class _FakeHomeRepository implements HomeRepository {
   }
 
   @override
-  Future<List<Media>> getContinueWatching() async {
+  Future<List<ContinueWatchingEntry>> getContinueWatching({int limit = 30, int offset = 0}) async {
     if (error != null) throw error!;
-    if (completer != null) return completer!.future;
-    return continueWatching;
+    if (completer != null) return [];
+    return continueWatching.map((m) => ContinueWatchingEntry(media: m, progress: 0.0)).toList();
+  }
+
+  @override
+  Future<List<ContinueWatchingEntry>> getHistory({int limit = 30, int offset = 0}) async {
+    if (error != null) throw error!;
+    if (completer != null) return [];
+    return continueWatching.map((m) => ContinueWatchingEntry(media: m, progress: 0.0)).toList();
   }
 
   @override
@@ -64,21 +74,32 @@ class _FakeHomeRepository implements HomeRepository {
 Widget _buildApp(ProviderContainer container) {
   return UncontrolledProviderScope(
     container: container,
-    child: const MaterialApp(
-      home: HomeScreen(),
-    ),
+    child: const MaterialApp(home: HomeScreen()),
   );
+}
+
+class _FakeMetadataRepository implements MetadataRepository {
+  @override
+  Future<Media?> getMedia(String providerId, String providerMediaId, {bool allowRefresh = true}) async {
+    return null;
+  }
+  
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
 void main() {
   late _FakeHomeRepository repository;
+  late _FakeMetadataRepository metadataRepository;
   late ProviderContainer container;
 
   setUp(() {
     repository = _FakeHomeRepository();
+    metadataRepository = _FakeMetadataRepository();
     container = ProviderContainer(
       overrides: [
         homeRepositoryProvider.overrideWithValue(repository),
+        metadataRepositoryProvider.overrideWithValue(metadataRepository),
       ],
     );
   });
@@ -93,7 +114,7 @@ void main() {
     providerIds: const [ProviderId(provider: 'fake', id: '1')],
     artworks: const [Artwork(source: 'banner.jpg', type: ArtworkType.banner)],
   );
-  
+
   final testMedia2 = Media(
     id: 'fake:2',
     title: 'Continue Watching Media',
@@ -210,7 +231,7 @@ void main() {
       // We can simulate an empty list to see if the rest of the UI continues to function.
       repository.featured = [testMedia1];
       repository.discover = []; // Simulate a failure
-      
+
       await tester.pumpWidget(_buildApp(container));
       await tester.pumpAndSettle();
 

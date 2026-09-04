@@ -9,7 +9,10 @@ class FakeTenraiExecutor implements TenraiExecutor {
   Map<String, dynamic>? lastQueryParameters;
 
   @override
-  Future<Map<String, dynamic>> execute(String path, {Map<String, dynamic>? queryParameters}) async {
+  Future<Map<String, dynamic>> execute(
+    String path, {
+    Map<String, dynamic>? queryParameters,
+  }) async {
     lastPath = path;
     lastQueryParameters = queryParameters;
     if (error != null) throw error!;
@@ -31,11 +34,8 @@ void main() {
       executor.response = {
         'pagination': {'last_visible_page': 1, 'has_next_page': false},
         'data': [
-          {
-            'mal_id': 1,
-            'title': 'Test Anime',
-          }
-        ]
+          {'mal_id': 1, 'title': 'Test Anime'},
+        ],
       };
 
       final result = await client.searchAnime('Test');
@@ -47,7 +47,7 @@ void main() {
     test('searchAnime returns empty list on empty response', () async {
       executor.response = {
         'pagination': {'last_visible_page': 1, 'has_next_page': false},
-        'data': []
+        'data': [],
       };
       final result = await client.searchAnime('Test');
       expect(result, isEmpty);
@@ -55,10 +55,7 @@ void main() {
 
     test('getAnime returns TenraiAnime when found', () async {
       executor.response = {
-        'data': {
-          'mal_id': 1,
-          'title': 'Test Anime',
-        }
+        'data': {'mal_id': 1, 'title': 'Test Anime'},
       };
 
       final result = await client.getAnime(1);

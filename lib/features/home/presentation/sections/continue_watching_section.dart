@@ -6,17 +6,18 @@ import '../../../../app/theme/app_dimensions.dart';
 import '../../../../app/theme/app_text_styles.dart';
 import '../../../../presentation/widgets/continue_watching_card.dart';
 import '../../../../presentation/widgets/section_header.dart';
-import '../../../media/domain/media.dart';
+import '../../../media/domain/models/continue_watching_entry.dart';
 
 /// Horizontal row of [ContinueWatchingCard]s.
 class ContinueWatchingSection extends StatelessWidget {
   const ContinueWatchingSection({super.key, required this.items});
 
-  final List<Media> items;
+  final List<ContinueWatchingEntry> items;
 
   @override
   Widget build(BuildContext context) {
-    if (items.isEmpty) {
+    final activeItems = items.where((item) => item.progress < 1.0).toList();
+    if (activeItems.isEmpty) {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
@@ -33,7 +34,9 @@ class ContinueWatchingSection extends StatelessWidget {
             ),
             child: Text(
               'Nothing to continue watching.',
-              style: FlurreTextStyles.bodyMedium.copyWith(color: FlurreColors.textDisabled),
+              style: FlurreTextStyles.bodyMedium.copyWith(
+                color: FlurreColors.textDisabled,
+              ),
             ),
           ),
         ],
@@ -56,17 +59,17 @@ class ContinueWatchingSection extends StatelessWidget {
             padding: const EdgeInsets.symmetric(
               horizontal: FlurreDimensions.spaceMD,
             ),
-            itemCount: items.length,
+            itemCount: activeItems.length,
             separatorBuilder: (_, _) =>
                 const SizedBox(width: FlurreDimensions.spaceSM),
             itemBuilder: (context, index) {
-              final item = items[index];
+              final item = activeItems[index];
               return ContinueWatchingCard(
                 item: item,
                 onTap: () {
-                  if (item.providerIds.isNotEmpty) {
-                    final pid = item.providerIds.first;
-                    context.push('/media/${pid.provider}/${pid.id}');
+                  final parts = item.media.id.split(':');
+                  if (parts.length >= 2) {
+                    context.push('/media/${parts[0]}/${parts[1]}');
                   }
                 },
               );

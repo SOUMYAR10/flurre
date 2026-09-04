@@ -1,8 +1,5 @@
 class TenraiPagedResponse<T> {
-  TenraiPagedResponse({
-    required this.pagination,
-    required this.data,
-  });
+  TenraiPagedResponse({required this.pagination, required this.data});
 
   final TenraiPagination pagination;
   final List<T> data;
@@ -12,7 +9,9 @@ class TenraiPagedResponse<T> {
     T Function(Map<String, dynamic>) fromJsonT,
   ) {
     return TenraiPagedResponse(
-      pagination: TenraiPagination.fromJson(json['pagination'] as Map<String, dynamic>),
+      pagination: TenraiPagination.fromJson(
+        json['pagination'] as Map<String, dynamic>,
+      ),
       data: (json['data'] as List<dynamic>)
           .map((e) => fromJsonT(e as Map<String, dynamic>))
           .toList(),
@@ -21,10 +20,7 @@ class TenraiPagedResponse<T> {
 }
 
 class TenraiPagination {
-  TenraiPagination({
-    required this.lastVisiblePage,
-    required this.hasNextPage,
-  });
+  TenraiPagination({required this.lastVisiblePage, required this.hasNextPage});
 
   final int lastVisiblePage;
   final bool hasNextPage;
@@ -95,7 +91,8 @@ class TenraiAnime {
       title: json['title'] as String?,
       titleEnglish: json['title_english'] as String?,
       titleJapanese: json['title_japanese'] as String?,
-      titleSynonyms: (json['title_synonyms'] as List<dynamic>?)
+      titleSynonyms:
+          (json['title_synonyms'] as List<dynamic>?)
               ?.map((e) => e as String)
               .toList() ??
           const [],
@@ -108,7 +105,8 @@ class TenraiAnime {
       status: json['status'] as String?,
       episodes: json['episodes'] as int?,
       duration: json['duration'] as String?,
-      genres: (json['genres'] as List<dynamic>?)
+      genres:
+          (json['genres'] as List<dynamic>?)
               ?.map((e) => TenraiGenre.fromJson(e as Map<String, dynamic>))
               .toList() ??
           const [],
@@ -140,11 +138,7 @@ class TenraiImages {
 }
 
 class TenraiImageUrls {
-  TenraiImageUrls({
-    this.imageUrl,
-    this.smallImageUrl,
-    this.largeImageUrl,
-  });
+  TenraiImageUrls({this.imageUrl, this.smallImageUrl, this.largeImageUrl});
 
   final String? imageUrl;
   final String? smallImageUrl;
@@ -179,9 +173,7 @@ class TenraiAired {
   final String? from;
 
   factory TenraiAired.fromJson(Map<String, dynamic> json) {
-    return TenraiAired(
-      from: json['from'] as String?,
-    );
+    return TenraiAired(from: json['from'] as String?);
   }
 }
 
@@ -236,8 +228,6 @@ class TenraiEpisodeImageUrls {
   final String? imageUrl;
 
   factory TenraiEpisodeImageUrls.fromJson(Map<String, dynamic> json) {
-    return TenraiEpisodeImageUrls(
-      imageUrl: json['image_url'] as String?,
-    );
+    return TenraiEpisodeImageUrls(imageUrl: json['image_url'] as String?);
   }
 }

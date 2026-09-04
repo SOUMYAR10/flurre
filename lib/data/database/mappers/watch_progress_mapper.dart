@@ -15,6 +15,9 @@ abstract final class WatchProgressMapper {
       durationSeconds: data.durationSeconds,
       completionState: _decodeState(data.completionState),
       lastWatchedAt: data.lastWatchedAt,
+      episodeNumber: data.episodeNumber,
+      episodeTitle: data.episodeTitle,
+      thumbnailUrl: data.thumbnailUrl,
     );
   }
 
@@ -28,6 +31,9 @@ abstract final class WatchProgressMapper {
       durationSeconds: Value(progress.durationSeconds),
       completionState: progress.completionState.name,
       lastWatchedAt: progress.lastWatchedAt.toUtc(),
+      episodeNumber: Value(progress.episodeNumber?.toDouble()),
+      episodeTitle: Value(progress.episodeTitle),
+      thumbnailUrl: Value(progress.thumbnailUrl),
     );
   }
 

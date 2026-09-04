@@ -38,16 +38,13 @@ abstract final class FlurreTheme {
       // Navigation rail (wide / desktop)
       navigationRailTheme: const NavigationRailThemeData(
         backgroundColor: FlurreColors.surface,
-        selectedIconTheme:
-            IconThemeData(color: FlurreColors.primary),
+        selectedIconTheme: IconThemeData(color: FlurreColors.primary),
         selectedLabelTextStyle: TextStyle(
           color: FlurreColors.primary,
           fontWeight: FontWeight.w600,
         ),
-        unselectedIconTheme:
-            IconThemeData(color: FlurreColors.textSecondary),
-        unselectedLabelTextStyle:
-            TextStyle(color: FlurreColors.textSecondary),
+        unselectedIconTheme: IconThemeData(color: FlurreColors.textSecondary),
+        unselectedLabelTextStyle: TextStyle(color: FlurreColors.textSecondary),
         indicatorColor: FlurreColors.primarySubtle,
       ),
 
@@ -66,24 +63,19 @@ abstract final class FlurreTheme {
         color: FlurreColors.surfaceVariant,
         elevation: 0,
         shape: RoundedRectangleBorder(
-          borderRadius:
-              BorderRadius.circular(FlurreDimensions.radiusMD),
+          borderRadius: BorderRadius.circular(FlurreDimensions.radiusMD),
         ),
       ),
 
       filledButtonTheme: const FilledButtonThemeData(
         style: ButtonStyle(
-          backgroundColor:
-              WidgetStatePropertyAll(FlurreColors.primary),
-          foregroundColor:
-              WidgetStatePropertyAll(Colors.white),
+          backgroundColor: WidgetStatePropertyAll(FlurreColors.primary),
+          foregroundColor: WidgetStatePropertyAll(Colors.white),
         ),
       ),
 
       textButtonTheme: TextButtonThemeData(
-        style: TextButton.styleFrom(
-          foregroundColor: FlurreColors.primary,
-        ),
+        style: TextButton.styleFrom(foregroundColor: FlurreColors.primary),
       ),
     );
   }
@@ -92,8 +84,7 @@ abstract final class FlurreTheme {
     return ThemeData(
       useMaterial3: true,
       brightness: Brightness.light,
-      colorScheme:
-          ColorScheme.fromSeed(seedColor: FlurreColors.primary),
+      colorScheme: ColorScheme.fromSeed(seedColor: FlurreColors.primary),
     );
   }
 }

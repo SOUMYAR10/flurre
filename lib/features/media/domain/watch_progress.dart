@@ -22,6 +22,9 @@ class WatchProgress {
     this.durationSeconds,
     required this.completionState,
     required this.lastWatchedAt,
+    this.episodeNumber,
+    this.episodeTitle,
+    this.thumbnailUrl,
   });
 
   /// Parent media identifier.
@@ -41,6 +44,10 @@ class WatchProgress {
   /// Timestamp of the most recent watch event.
   final DateTime lastWatchedAt;
 
+  final num? episodeNumber;
+  final String? episodeTitle;
+  final String? thumbnailUrl;
+
   // ── Computed ─────────────────────────────────────────────────────────────
 
   /// Whether this entry represents a completed viewing.
@@ -57,6 +64,5 @@ class WatchProgress {
   /// Returns true only when the episode is in progress and the position
   /// is greater than zero.
   bool get canResume =>
-      completionState == WatchCompletionState.inProgress &&
-      positionSeconds > 0;
+      completionState == WatchCompletionState.inProgress && positionSeconds > 0;
 }

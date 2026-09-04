@@ -28,9 +28,7 @@ class SectionHeader extends StatelessWidget {
       ),
       child: Row(
         children: [
-          Expanded(
-            child: Text(title, style: FlurreTextStyles.headlineLarge),
-          ),
+          Expanded(child: Text(title, style: FlurreTextStyles.headlineLarge)),
           if (actionLabel != null && onAction != null)
             TextButton(
               onPressed: onAction,
@@ -46,8 +44,9 @@ class SectionHeader extends StatelessWidget {
               ),
               child: Text(
                 actionLabel!,
-                style: FlurreTextStyles.labelLarge
-                    .copyWith(color: FlurreColors.primary),
+                style: FlurreTextStyles.labelLarge.copyWith(
+                  color: FlurreColors.primary,
+                ),
               ),
             ),
         ],

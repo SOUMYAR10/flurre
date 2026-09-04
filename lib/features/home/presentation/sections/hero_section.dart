@@ -73,7 +73,9 @@ class HeroSection extends StatelessWidget {
                         Row(
                           children: [
                             if (item.rating?.normalized != null)
-                              _RatingBadge('★ ${item.rating!.normalized!.toStringAsFixed(1)}'),
+                              _RatingBadge(
+                                '★ ${item.rating!.normalized!.toStringAsFixed(1)}',
+                              ),
                             if (item.rating?.normalized != null &&
                                 item.genres.isNotEmpty)
                               const SizedBox(width: FlurreDimensions.spaceSM),
@@ -94,8 +96,9 @@ class HeroSection extends StatelessWidget {
                         // Title
                         Text(
                           item.title,
-                          style: FlurreTextStyles.displayLarge
-                              .copyWith(color: Colors.white),
+                          style: FlurreTextStyles.displayLarge.copyWith(
+                            color: Colors.white,
+                          ),
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                         ),
@@ -172,8 +175,9 @@ class _RatingBadge extends StatelessWidget {
         ),
         child: Text(
           label,
-          style: FlurreTextStyles.labelSmall
-              .copyWith(color: FlurreColors.onDarkTextMedium),
+          style: FlurreTextStyles.labelSmall.copyWith(
+            color: FlurreColors.onDarkTextMedium,
+          ),
         ),
       ),
     );
@@ -181,10 +185,7 @@ class _RatingBadge extends StatelessWidget {
 }
 
 class _HeroPrimaryButton extends StatelessWidget {
-  const _HeroPrimaryButton({
-    required this.label,
-    required this.onPressed,
-  });
+  const _HeroPrimaryButton({required this.label, required this.onPressed});
   final String label;
   final VoidCallback onPressed;
 
@@ -197,8 +198,7 @@ class _HeroPrimaryButton extends StatelessWidget {
       style: FilledButton.styleFrom(
         backgroundColor: FlurreColors.primary,
         foregroundColor: Colors.white,
-        minimumSize:
-            const Size(0, FlurreDimensions.minTouchTarget),
+        minimumSize: const Size(0, FlurreDimensions.minTouchTarget),
         padding: const EdgeInsets.symmetric(
           horizontal: FlurreDimensions.spaceMD,
         ),
@@ -211,10 +211,7 @@ class _HeroPrimaryButton extends StatelessWidget {
 }
 
 class _HeroSecondaryButton extends StatelessWidget {
-  const _HeroSecondaryButton({
-    required this.label,
-    required this.onPressed,
-  });
+  const _HeroSecondaryButton({required this.label, required this.onPressed});
   final String label;
   final VoidCallback onPressed;
 
@@ -227,8 +224,7 @@ class _HeroSecondaryButton extends StatelessWidget {
       style: OutlinedButton.styleFrom(
         foregroundColor: Colors.white,
         side: const BorderSide(color: FlurreColors.onDarkBorder),
-        minimumSize:
-            const Size(0, FlurreDimensions.minTouchTarget),
+        minimumSize: const Size(0, FlurreDimensions.minTouchTarget),
         padding: const EdgeInsets.symmetric(
           horizontal: FlurreDimensions.spaceMD,
         ),

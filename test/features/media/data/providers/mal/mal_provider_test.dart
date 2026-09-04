@@ -26,7 +26,7 @@ class FakeMalExecutor implements MalExecutor {
     lastMethod = method;
     lastQuery = queryParameters;
     lastData = data;
-    
+
     if (error != null) throw error!;
     return response;
   }
@@ -56,16 +56,19 @@ void main() {
           ProviderCapability.recommendations,
         ]),
       );
-      expect(provider.identity.capabilities, isNot(contains(ProviderCapability.episodes)));
+      expect(
+        provider.identity.capabilities,
+        isNot(contains(ProviderCapability.episodes)),
+      );
     });
 
     test('search returns mapped media', () async {
       executor.response = {
         'data': [
           {
-            'node': {'id': 1, 'title': 'Test'}
-          }
-        ]
+            'node': {'id': 1, 'title': 'Test'},
+          },
+        ],
       };
 
       final results = await provider.search('query');
@@ -81,10 +84,7 @@ void main() {
     });
 
     test('getMedia returns mapped media', () async {
-      executor.response = {
-        'id': 1,
-        'title': 'Test',
-      };
+      executor.response = {'id': 1, 'title': 'Test'};
 
       final result = await provider.getMedia('1');
       expect(result, isNotNull);
@@ -125,7 +125,7 @@ void main() {
         'name': 'soumy',
         'picture': 'https://example.com/pic.jpg',
       };
-      
+
       final user = await provider.currentUser;
       expect(user, isNotNull);
       expect(user!.userId, '1234');
@@ -138,7 +138,7 @@ void main() {
       executor.response = {};
       final user = await provider.currentUser;
       expect(user, isNull);
-      
+
       executor.error = Exception('Network fail');
       final userErr = await provider.currentUser;
       expect(userErr, isNull);
@@ -154,9 +154,9 @@ void main() {
               'score': 8,
               'num_episodes_watched': 4,
               'is_rewatching': false,
-            }
-          }
-        ]
+            },
+          },
+        ],
       };
 
       final list = await provider.readWatchlist();
@@ -167,10 +167,10 @@ void main() {
       expect(entry.score, 8.0);
       expect(entry.episodesWatched, 4);
     });
-    
+
     test('writeWatchlistEntry maps to correct status and updates', () async {
       executor.response = {};
-      
+
       await provider.writeWatchlistEntry(
         const MediaListEntry(
           providerId: 'mal',
@@ -199,9 +199,9 @@ void main() {
               'status': 'watching',
               'score': 8,
               'num_episodes_watched': 10,
-            }
-          }
-        ]
+            },
+          },
+        ],
       };
 
       final progress = await provider.readProgress('42');
@@ -213,7 +213,7 @@ void main() {
 
     test('writeProgress writes correct progress', () async {
       executor.response = {};
-      
+
       await provider.writeProgress(
         const WatchProgressEntry(
           providerId: 'mal',
@@ -225,10 +225,7 @@ void main() {
 
       expect(executor.lastPath, '/anime/42/my_list_status');
       expect(executor.lastMethod, 'PATCH');
-      expect(executor.lastData, {
-        'num_watched_episodes': 11,
-        'score': 8,
-      });
+      expect(executor.lastData, {'num_watched_episodes': 11, 'score': 8});
     });
   });
 }

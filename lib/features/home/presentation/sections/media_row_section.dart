@@ -43,7 +43,9 @@ class MediaRowSection extends StatelessWidget {
             ),
             child: Text(
               'Your list is empty.',
-              style: FlurreTextStyles.bodyMedium.copyWith(color: FlurreColors.textDisabled),
+              style: FlurreTextStyles.bodyMedium.copyWith(
+                color: FlurreColors.textDisabled,
+              ),
             ),
           ),
         ],
@@ -74,9 +76,9 @@ class MediaRowSection extends StatelessWidget {
               return MediaCard(
                 item: item,
                 onTap: () {
-                  if (item.providerIds.isNotEmpty) {
-                    final pid = item.providerIds.first;
-                    context.push('/media/${pid.provider}/${pid.id}');
+                  final parts = item.id.split(':');
+                  if (parts.length >= 2) {
+                    context.push('/media/${parts[0]}/${parts[1]}');
                   }
                 },
               );

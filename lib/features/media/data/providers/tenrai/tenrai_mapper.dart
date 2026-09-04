@@ -10,39 +10,43 @@ class TenraiMapper {
 
   static Media toMedia(TenraiAnime dto) {
     final artworks = <Artwork>[];
-    
+
     if (dto.images?.jpg?.largeImageUrl != null) {
-      artworks.add(Artwork(
-        source: dto.images!.jpg!.largeImageUrl!,
-        type: ArtworkType.poster,
-      ));
+      artworks.add(
+        Artwork(
+          source: dto.images!.jpg!.largeImageUrl!,
+          type: ArtworkType.poster,
+        ),
+      );
     } else if (dto.images?.jpg?.imageUrl != null) {
-      artworks.add(Artwork(
-        source: dto.images!.jpg!.imageUrl!,
-        type: ArtworkType.poster,
-      ));
+      artworks.add(
+        Artwork(source: dto.images!.jpg!.imageUrl!, type: ArtworkType.poster),
+      );
     }
-    
+
     if (dto.images?.webp?.largeImageUrl != null) {
-      artworks.add(Artwork(
-        source: dto.images!.webp!.largeImageUrl!,
-        type: ArtworkType.poster,
-      ));
+      artworks.add(
+        Artwork(
+          source: dto.images!.webp!.largeImageUrl!,
+          type: ArtworkType.poster,
+        ),
+      );
     } else if (dto.images?.webp?.imageUrl != null) {
-      artworks.add(Artwork(
-        source: dto.images!.webp!.imageUrl!,
-        type: ArtworkType.poster,
-      ));
+      artworks.add(
+        Artwork(source: dto.images!.webp!.imageUrl!, type: ArtworkType.poster),
+      );
     }
 
     final ratings = <RatingInfo>[];
     if (dto.score != null && dto.score! > 0) {
-      ratings.add(RatingInfo(
-        source: 'Tenrai',
-        value: dto.score!,
-        scale: 10.0,
-        normalizedValue: dto.score! / 10.0,
-      ));
+      ratings.add(
+        RatingInfo(
+          source: 'Tenrai',
+          value: dto.score!,
+          scale: 10.0,
+          normalizedValue: dto.score! / 10.0,
+        ),
+      );
     }
 
     final ratingsVal = ratings.isNotEmpty ? ratings.first : null;
@@ -53,10 +57,13 @@ class TenraiMapper {
         ProviderId(provider: _providerId, id: dto.malId.toString()),
         ProviderId(provider: 'mal', id: dto.malId.toString()),
       ],
-      title: dto.title ?? dto.titleEnglish ?? dto.titleJapanese ?? 'Unknown Title',
+      title:
+          dto.title ?? dto.titleEnglish ?? dto.titleJapanese ?? 'Unknown Title',
       alternateTitles: [
-        if (dto.titleEnglish != null && dto.titleEnglish != dto.title) dto.titleEnglish!,
-        if (dto.titleJapanese != null && dto.titleJapanese != dto.title) dto.titleJapanese!,
+        if (dto.titleEnglish != null && dto.titleEnglish != dto.title)
+          dto.titleEnglish!,
+        if (dto.titleJapanese != null && dto.titleJapanese != dto.title)
+          dto.titleJapanese!,
         ...dto.titleSynonyms,
       ],
       description: dto.synopsis ?? '',
@@ -69,10 +76,10 @@ class TenraiMapper {
       releaseYear: dto.year,
     );
   }
-  
+
   static Episode toEpisode(TenraiEpisode dto, int mediaMalId) {
     String? thumbnailUrl = dto.images?.jpg?.imageUrl;
-    
+
     return Episode(
       id: '$_providerId:$mediaMalId:ep:${dto.malId}',
       mediaId: '$_providerId:$mediaMalId',
@@ -83,7 +90,9 @@ class TenraiMapper {
       episodeNumber: dto.malId,
       title: dto.title ?? dto.titleJapanese ?? 'Episode ${dto.malId}',
       description: dto.synopsis,
-      thumbnail: thumbnailUrl != null ? Artwork(type: ArtworkType.thumbnail, source: thumbnailUrl) : null,
+      thumbnail: thumbnailUrl != null
+          ? Artwork(type: ArtworkType.thumbnail, source: thumbnailUrl)
+          : null,
       airDate: dto.aired != null ? DateTime.tryParse(dto.aired!) : null,
       durationSeconds: null,
     );

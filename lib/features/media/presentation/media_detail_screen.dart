@@ -1,14 +1,19 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:drift/drift.dart' hide Column;
+
 import '../../../app/theme/app_colors.dart';
 import '../../../app/theme/app_dimensions.dart';
 import '../../../app/theme/app_text_styles.dart';
+import '../../../data/database/app_database.dart';
+import '../../../data/di/database_providers.dart';
 import '../../../presentation/widgets/error_state_view.dart';
 import '../../../presentation/widgets/network_image_view.dart';
 import '../domain/artwork.dart';
 import '../domain/media.dart';
 import '../domain/season.dart';
+import '../domain/episode.dart';
 import 'media_detail_notifier.dart';
 import 'media_detail_state.dart';
 
@@ -49,7 +54,23 @@ class MediaDetailScreen extends ConsumerWidget {
                 ).notifier)
                 .retry(),
           ),
-        MediaDetailLoaded(:final media) => _DetailContent(media: media),
+        MediaDetailLoaded(:final media, :final episodes, :final isFetchingSeason) => RefreshIndicator(
+          onRefresh: () async {
+            // Force a refresh by invalidating the cache manually or retrying
+            // But retry() just calls _load() which will hit the 24h cache if we don't clear it.
+            // Actually, if we just want a simple force refresh, we can call a new method on Notifier.
+            await ref.read(mediaDetailNotifierProvider(
+              (providerId: providerId, providerMediaId: providerMediaId),
+            ).notifier).forceRefresh();
+          },
+          child: _DetailContent(
+            media: media, 
+            episodes: episodes,
+            isFetchingSeason: isFetchingSeason,
+            providerId: providerId,
+            providerMediaId: providerMediaId,
+          ),
+        ),
       },
     );
   }
@@ -58,9 +79,19 @@ class MediaDetailScreen extends ConsumerWidget {
 // ── Detail content ────────────────────────────────────────────────────────────
 
 class _DetailContent extends StatelessWidget {
-  const _DetailContent({required this.media});
+  const _DetailContent({
+    required this.media, 
+    required this.episodes,
+    required this.isFetchingSeason,
+    required this.providerId,
+    required this.providerMediaId,
+  });
 
   final Media media;
+  final List<Episode> episodes;
+  final bool isFetchingSeason;
+  final String providerId;
+  final String providerMediaId;
 
   @override
   Widget build(BuildContext context) {
@@ -72,7 +103,7 @@ class _DetailContent extends StatelessWidget {
         ),
         // Metadata section
         SliverToBoxAdapter(
-          child: _MetadataSection(media: media),
+          child: _MetadataSection(media: media, episodes: episodes),
         ),
         // Description
         if (media.description != null && media.description!.isNotEmpty)
@@ -85,9 +116,14 @@ class _DetailContent extends StatelessWidget {
             child: _GenresSection(genres: media.genres),
           ),
         // Seasons / Episodes
-        if (media.seasons.isNotEmpty)
-          SliverToBoxAdapter(
-            child: _SeasonsSection(seasons: media.seasons),
+        if (media.seasons.isNotEmpty || episodes.isNotEmpty)
+          _SeasonsSection(
+            media: media,
+            seasons: media.seasons,
+            episodes: episodes,
+            isFetchingSeason: isFetchingSeason,
+            providerId: providerId,
+            providerMediaId: providerMediaId,
           ),
         // Bottom padding
         const SliverToBoxAdapter(
@@ -110,6 +146,7 @@ class _BannerSection extends StatelessWidget {
     final bannerUrl = _findArtworkUrl(media.artworks, ArtworkType.banner) ??
         _findArtworkUrl(media.artworks, ArtworkType.backdrop);
     final posterUrl = _findArtworkUrl(media.artworks, ArtworkType.poster);
+    final fallbackUrl = bannerUrl ?? posterUrl;
 
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -126,7 +163,7 @@ class _BannerSection extends StatelessWidget {
               SizedBox(
                 height: bannerHeight,
                 width: double.infinity,
-                child: NetworkImageView(imageUrl: bannerUrl),
+                child: NetworkImageView(imageUrl: fallbackUrl),
               ),
 
               // Gradient overlay
@@ -238,12 +275,18 @@ class _BannerSection extends StatelessWidget {
 // ── Metadata section ──────────────────────────────────────────────────────────
 
 class _MetadataSection extends StatelessWidget {
-  const _MetadataSection({required this.media});
+  const _MetadataSection({required this.media, required this.episodes});
 
   final Media media;
+  final List<Episode> episodes;
 
   @override
   Widget build(BuildContext context) {
+    // If the actual fetched episodes are more than the metadata total, show the actual count.
+    final totalEpisodes = media.totalEpisodeCount != null 
+        ? (episodes.length > media.totalEpisodeCount! ? episodes.length : media.totalEpisodeCount!)
+        : (episodes.isNotEmpty ? episodes.length : null);
+
     return Padding(
       padding: const EdgeInsets.fromLTRB(
         FlurreDimensions.spaceMD,
@@ -265,8 +308,8 @@ class _MetadataSection extends StatelessWidget {
             _MetadataChip(label: media.releaseYear.toString()),
           if (media.status != null)
             _MetadataChip(label: _formatStatus(media.status!)),
-          if (media.totalEpisodeCount != null)
-            _MetadataChip(label: '${media.totalEpisodeCount} episodes'),
+          if (totalEpisodes != null)
+            _MetadataChip(label: '$totalEpisodes episodes'),
         ],
       ),
     );
@@ -405,75 +448,338 @@ class _GenresSection extends StatelessWidget {
 
 // ── Seasons section ───────────────────────────────────────────────────────────
 
-class _SeasonsSection extends StatelessWidget {
-  const _SeasonsSection({required this.seasons});
+class _SeasonsSection extends ConsumerStatefulWidget {
+  const _SeasonsSection({
+    required this.media,
+    required this.seasons,
+    required this.episodes,
+    required this.isFetchingSeason,
+    required this.providerId,
+    required this.providerMediaId,
+  });
 
+  final Media media;
   final List<Season> seasons;
+  final List<Episode> episodes;
+  final bool isFetchingSeason;
+  final String providerId;
+  final String providerMediaId;
 
   @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        FlurreDimensions.spaceMD,
-        FlurreDimensions.spaceMD,
-        FlurreDimensions.spaceMD,
-        0,
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text('Seasons', style: FlurreTextStyles.headlineMedium),
-          const SizedBox(height: FlurreDimensions.spaceSM),
-          ...seasons.map((season) => _SeasonTile(season: season)),
-        ],
-      ),
-    );
-  }
+  ConsumerState<_SeasonsSection> createState() => _SeasonsSectionState();
 }
 
-class _SeasonTile extends StatelessWidget {
-  const _SeasonTile({required this.season});
+class _SeasonsSectionState extends ConsumerState<_SeasonsSection> {
+  String? _selectedSeasonId;
+  bool _isNewestFirst = false;
 
-  final Season season;
+  @override
+  void initState() {
+    super.initState();
+    if (widget.seasons.isNotEmpty) {
+      _selectedSeasonId = widget.seasons.first.id;
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant _SeasonsSection oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (_selectedSeasonId == null && widget.seasons.isNotEmpty) {
+      _selectedSeasonId = widget.seasons.first.id;
+    } else if (_selectedSeasonId != null && !widget.seasons.any((s) => s.id == _selectedSeasonId)) {
+      _selectedSeasonId = widget.seasons.isNotEmpty ? widget.seasons.first.id : null;
+    }
+  }
+
+  List<Season> get _effectiveSeasons {
+    if (widget.seasons.isNotEmpty) return widget.seasons;
+    final distinctIds = <String>{};
+    for (final e in widget.episodes) {
+      if (e.seasonId != null) distinctIds.add(e.seasonId!);
+    }
+    if (distinctIds.isEmpty) return const [];
+    final sorted = distinctIds.toList()..sort();
+    return sorted.asMap().entries.map((entry) {
+      return Season(id: entry.value, mediaId: widget.media.id, seasonNumber: entry.key + 1, title: 'Season ${entry.key + 1}');
+    }).toList();
+  }
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      margin: const EdgeInsets.only(bottom: FlurreDimensions.spaceSM),
-      padding: const EdgeInsets.all(FlurreDimensions.spaceMD),
-      decoration: BoxDecoration(
-        color: FlurreColors.surface,
-        borderRadius: BorderRadius.circular(FlurreDimensions.radiusMD),
-      ),
-      child: Row(
-        children: [
-          Expanded(
+    final seasons = _effectiveSeasons;
+    if (widget.episodes.isEmpty && seasons.isEmpty) return const SizedBox.shrink();
+
+    // Filter out unaired episodes
+    final now = DateTime.now();
+    var airedEpisodes = widget.episodes.where((e) {
+      if (e.airDate != null && e.airDate!.isAfter(now)) return false;
+      return true;
+    }).toList();
+
+    String? effectiveSelectedId = _selectedSeasonId;
+    if (effectiveSelectedId != null && !seasons.any((s) => s.id == effectiveSelectedId)) {
+      effectiveSelectedId = seasons.isNotEmpty ? seasons.first.id : null;
+    } else if (effectiveSelectedId == null && seasons.isNotEmpty) {
+      effectiveSelectedId = seasons.first.id;
+    }
+    if (effectiveSelectedId != _selectedSeasonId) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) setState(() => _selectedSeasonId = effectiveSelectedId);
+      });
+    }
+
+    List<Episode> displayedEpisodes = airedEpisodes;
+    if (seasons.isNotEmpty && effectiveSelectedId != null) {
+      final season = seasons.firstWhere((s) => s.id == effectiveSelectedId, orElse: () => seasons.first);
+      final seasonProviderId = season.providerIds.isNotEmpty ? season.providerIds.first.id : null;
+      
+      final hasSeasonMapping = airedEpisodes.any((e) => e.seasonId != null);
+      
+      if (hasSeasonMapping) {
+        var matched = airedEpisodes.where((e) => 
+          e.seasonId == effectiveSelectedId || 
+          (seasonProviderId != null && e.seasonId == seasonProviderId) ||
+          (season.title != null && season.title == e.seasonId)
+        ).toList();
+        
+        displayedEpisodes = matched;
+      }
+    }
+
+    final sortedEpisodes = _isNewestFirst ? displayedEpisodes.reversed.toList() : displayedEpisodes;
+
+    return SliverMainAxisGroup(
+      slivers: [
+        SliverPadding(
+          padding: const EdgeInsets.fromLTRB(
+            FlurreDimensions.spaceMD,
+            FlurreDimensions.spaceMD,
+            FlurreDimensions.spaceMD,
+            0,
+          ),
+          sliver: SliverToBoxAdapter(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  season.title ?? 'Season ${season.seasonNumber}',
-                  style: FlurreTextStyles.labelLarge,
-                ),
-                if (season.episodeCount != null)
-                  Padding(
-                    padding: const EdgeInsets.only(
-                      top: FlurreDimensions.spaceXXS,
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text('Episodes', style: FlurreTextStyles.headlineMedium),
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (seasons.length > 1)
+                          DropdownButton<String>(
+                            value: effectiveSelectedId,
+                            dropdownColor: FlurreColors.surfaceVariant,
+                            underline: const SizedBox(),
+                            icon: const Icon(Icons.arrow_drop_down, color: FlurreColors.textPrimary),
+                            items: seasons.map((s) {
+                              return DropdownMenuItem(
+                                value: s.id,
+                                child: Text(
+                                  s.title ?? 'Season ${s.seasonNumber}',
+                                  style: FlurreTextStyles.labelMedium.copyWith(color: FlurreColors.textPrimary),
+                                ),
+                              );
+                            }).toList(),
+                            onChanged: (val) {
+                              if (val != null) {
+                                setState(() {
+                                  _selectedSeasonId = val;
+                                });
+                                // Fetch episodes lazily for this season!
+                                ref.read(mediaDetailNotifierProvider((
+                                  providerId: widget.providerId,
+                                  providerMediaId: widget.providerMediaId
+                                )).notifier).fetchSeason(val);
+                              }
+                            },
+                          ),
+                        if (seasons.length > 1)
+                          const SizedBox(width: FlurreDimensions.spaceMD),
+                        PopupMenuButton<String>(
+                          color: FlurreColors.surfaceVariant,
+                          icon: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(Icons.sort, color: FlurreColors.textPrimary, size: 20),
+                              const SizedBox(width: 4),
+                              Text(
+                                _isNewestFirst ? 'NEWEST' : 'OLDEST',
+                                style: FlurreTextStyles.labelMedium.copyWith(color: FlurreColors.textPrimary),
+                              ),
+                            ],
+                          ),
+                          onSelected: (val) {
+                            setState(() {
+                              _isNewestFirst = val == 'newest';
+                            });
+                          },
+                          itemBuilder: (context) => [
+                            PopupMenuItem(
+                              value: 'oldest',
+                              child: Text('Oldest', style: FlurreTextStyles.labelMedium.copyWith(color: FlurreColors.textPrimary)),
+                            ),
+                            PopupMenuItem(
+                              value: 'newest',
+                              child: Text('Newest', style: FlurreTextStyles.labelMedium.copyWith(color: FlurreColors.textPrimary)),
+                            ),
+                          ],
+                        ),
+                        PopupMenuButton<String>(
+                          color: FlurreColors.surfaceVariant,
+                          icon: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(Icons.more_vert, color: FlurreColors.textPrimary, size: 20),
+                              const SizedBox(width: 4),
+                              Text(
+                                'OPTIONS',
+                                style: FlurreTextStyles.labelMedium.copyWith(color: FlurreColors.textPrimary),
+                              ),
+                            ],
+                          ),
+                          onSelected: (val) async {
+                            if (val == 'mark_watched') {
+                              final dao = ref.read(watchProgressDaoProvider);
+                              final now = DateTime.now();
+                              for (final ep in displayedEpisodes) {
+                                await dao.upsertProgress(
+                                  WatchProgressTableCompanion.insert(
+                                    mediaId: widget.media.id,
+                                    episodeId: ep.id,
+                                    positionSeconds: ep.durationSeconds ?? 1000,
+                                    durationSeconds: Value(ep.durationSeconds),
+                                    completionState: 'completed',
+                                    lastWatchedAt: now,
+                                  ),
+                                );
+                              }
+                              if (context.mounted) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  const SnackBar(content: Text('Season marked as watched')),
+                                );
+                              }
+                            }
+                          },
+                          itemBuilder: (context) => [
+                            PopupMenuItem(
+                              value: 'mark_watched',
+                              child: Text('Mark Season as Watched', style: FlurreTextStyles.labelMedium.copyWith(color: FlurreColors.textPrimary)),
+                            ),
+                          ],
+                        ),
+                      ],
                     ),
+                  ],
+                ),
+                const SizedBox(height: FlurreDimensions.spaceSM),
+                if (widget.isFetchingSeason)
+                  const Padding(
+                    padding: EdgeInsets.symmetric(vertical: FlurreDimensions.spaceMD),
+                    child: Center(child: CircularProgressIndicator(color: FlurreColors.primary)),
+                  )
+                else if (displayedEpisodes.isEmpty)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: FlurreDimensions.spaceMD),
                     child: Text(
-                      '${season.episodeCount} episodes',
-                      style: FlurreTextStyles.bodySmall,
+                      'No episodes available.',
+                      style: FlurreTextStyles.bodyMedium.copyWith(color: FlurreColors.textSecondary),
                     ),
                   ),
               ],
             ),
           ),
-          const Icon(
-            Icons.chevron_right_rounded,
-            color: FlurreColors.textDisabled,
+        ),
+        if (displayedEpisodes.isNotEmpty)
+          SliverPadding(
+            padding: const EdgeInsets.symmetric(horizontal: FlurreDimensions.spaceMD),
+            sliver: SliverList.builder(
+              itemCount: sortedEpisodes.length,
+              itemBuilder: (context, index) {
+                return _EpisodeTile(
+                  episode: sortedEpisodes[index],
+                  media: widget.media,
+                );
+              },
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class _EpisodeTile extends StatelessWidget {
+  const _EpisodeTile({required this.episode, required this.media});
+
+  final Episode episode;
+  final Media media;
+
+  @override
+  Widget build(BuildContext context) {
+    String? durText;
+    if (episode.durationSeconds != null) {
+      final m = episode.durationSeconds! ~/ 60;
+      durText = '${m}m';
+    }
+    
+    
+    return Container(
+      margin: const EdgeInsets.only(bottom: FlurreDimensions.spaceSM),
+      decoration: BoxDecoration(
+        color: FlurreColors.surface,
+        borderRadius: BorderRadius.circular(FlurreDimensions.radiusMD),
+      ),
+      clipBehavior: Clip.hardEdge,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(
+            width: 140,
+            height: 80,
+            child: ColoredBox(
+              color: FlurreColors.surfaceVariant,
+              child: episode.thumbnail != null
+                ? NetworkImageView(imageUrl: episode.thumbnail!.source)
+                : const Center(child: Icon(Icons.movie, color: FlurreColors.textDisabled)),
+            ),
+          ),
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.all(FlurreDimensions.spaceMD),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        'Episode ${episode.episodeNumber}',
+                        style: FlurreTextStyles.labelMedium.copyWith(color: FlurreColors.textSecondary),
+                      ),
+                      if (durText != null)
+                         Text(
+                           durText,
+                           style: FlurreTextStyles.labelMedium.copyWith(color: FlurreColors.textSecondary),
+                         ),
+                    ],
+                  ),
+                  const SizedBox(height: FlurreDimensions.spaceXXS),
+                  Text(
+                    episode.title ?? 'Episode ${episode.episodeNumber}',
+                    style: FlurreTextStyles.labelLarge,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ],
+              ),
+            ),
           ),
         ],
       ),
     );
   }
 }
+
+

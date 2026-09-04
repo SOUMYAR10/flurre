@@ -25,7 +25,12 @@ class NavShell extends StatelessWidget {
       Icons.video_library_outlined,
       Icons.video_library_rounded,
     ),
-    _NavDest('/history', 'History', Icons.history_outlined, Icons.history_rounded),
+    _NavDest(
+      '/history',
+      'History',
+      Icons.history_outlined,
+      Icons.history_rounded,
+    ),
     _NavDest(
       '/settings',
       'Settings',
@@ -91,8 +96,7 @@ class _NarrowShell extends StatelessWidget {
             .map(
               (d) => NavigationDestination(
                 icon: Icon(d.icon),
-                selectedIcon:
-                    Icon(d.selectedIcon, color: FlurreColors.primary),
+                selectedIcon: Icon(d.selectedIcon, color: FlurreColors.primary),
                 label: d.label,
               ),
             )
@@ -118,8 +122,7 @@ class _WideShell extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final screenWidth = MediaQuery.sizeOf(context).width;
-    final isExtended =
-        screenWidth >= FlurreDimensions.breakpointDesktop;
+    final isExtended = screenWidth >= FlurreDimensions.breakpointDesktop;
 
     return Scaffold(
       backgroundColor: FlurreColors.background,
@@ -127,8 +130,7 @@ class _WideShell extends StatelessWidget {
         children: [
           NavigationRail(
             selectedIndex: selectedIndex,
-            onDestinationSelected: (i) =>
-                context.go(destinations[i].path),
+            onDestinationSelected: (i) => context.go(destinations[i].path),
             extended: isExtended,
             scrollable: true,
             minWidth: FlurreDimensions.navRailMinWidth,

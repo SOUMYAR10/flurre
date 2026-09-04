@@ -23,6 +23,11 @@ class WatchProgressTable extends Table {
 
   DateTimeColumn get lastWatchedAt => dateTime()();
 
+  /// Cached metadata for Continue Watching UI (prevents API calls).
+  RealColumn get episodeNumber => real().nullable()();
+  TextColumn get episodeTitle => text().nullable()();
+  TextColumn get thumbnailUrl => text().nullable()();
+
   @override
   Set<Column> get primaryKey => {mediaId, episodeId};
 }

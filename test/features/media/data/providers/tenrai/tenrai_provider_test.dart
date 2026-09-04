@@ -24,7 +24,10 @@ class FakeTenraiClient implements TenraiClient {
   }
 
   @override
-  Future<TenraiPagedResponse<TenraiEpisode>?> getEpisodesPaged(int id, {int page = 1}) async {
+  Future<TenraiPagedResponse<TenraiEpisode>?> getEpisodesPaged(
+    int id, {
+    int page = 1,
+  }) async {
     if (throwError) throw const NetworkError('Failed');
     if (episodeResponse.isEmpty) return null;
     return TenraiPagedResponse(
@@ -69,9 +72,7 @@ void main() {
     });
 
     test('search returns mapped media', () async {
-      client.searchResponse = [
-        TenraiAnime(malId: 1, title: 'Title'),
-      ];
+      client.searchResponse = [TenraiAnime(malId: 1, title: 'Title')];
       final result = await provider.search('test');
       expect(result.length, 1);
       expect(result.first.id, 'tenrai:1');
@@ -88,9 +89,7 @@ void main() {
     });
 
     test('getEpisodes returns mapped episodes', () async {
-      client.episodeResponse = [
-        TenraiEpisode(malId: 1, title: 'Ep 1'),
-      ];
+      client.episodeResponse = [TenraiEpisode(malId: 1, title: 'Ep 1')];
       final result = await provider.getEpisodes('1');
       expect(result.length, 1);
       expect(result.first.episodeNumber, 1);
@@ -107,10 +106,10 @@ void main() {
 
     test('trending and popular return correctly', () async {
       client.topResponse = [TenraiAnime(malId: 1, title: 'Top')];
-      
+
       final trending = await provider.getTrending();
       expect(trending.length, 1);
-      
+
       final popular = await provider.getPopular();
       expect(popular.length, 1);
     });

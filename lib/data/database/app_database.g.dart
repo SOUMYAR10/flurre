@@ -3229,6 +3229,39 @@ class $WatchProgressTableTable extends WatchProgressTable
         type: DriftSqlType.dateTime,
         requiredDuringInsert: true,
       );
+  static const VerificationMeta _episodeNumberMeta = const VerificationMeta(
+    'episodeNumber',
+  );
+  @override
+  late final GeneratedColumn<double> episodeNumber = GeneratedColumn<double>(
+    'episode_number',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _episodeTitleMeta = const VerificationMeta(
+    'episodeTitle',
+  );
+  @override
+  late final GeneratedColumn<String> episodeTitle = GeneratedColumn<String>(
+    'episode_title',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _thumbnailUrlMeta = const VerificationMeta(
+    'thumbnailUrl',
+  );
+  @override
+  late final GeneratedColumn<String> thumbnailUrl = GeneratedColumn<String>(
+    'thumbnail_url',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     mediaId,
@@ -3237,6 +3270,9 @@ class $WatchProgressTableTable extends WatchProgressTable
     durationSeconds,
     completionState,
     lastWatchedAt,
+    episodeNumber,
+    episodeTitle,
+    thumbnailUrl,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -3308,6 +3344,33 @@ class $WatchProgressTableTable extends WatchProgressTable
     } else if (isInserting) {
       context.missing(_lastWatchedAtMeta);
     }
+    if (data.containsKey('episode_number')) {
+      context.handle(
+        _episodeNumberMeta,
+        episodeNumber.isAcceptableOrUnknown(
+          data['episode_number']!,
+          _episodeNumberMeta,
+        ),
+      );
+    }
+    if (data.containsKey('episode_title')) {
+      context.handle(
+        _episodeTitleMeta,
+        episodeTitle.isAcceptableOrUnknown(
+          data['episode_title']!,
+          _episodeTitleMeta,
+        ),
+      );
+    }
+    if (data.containsKey('thumbnail_url')) {
+      context.handle(
+        _thumbnailUrlMeta,
+        thumbnailUrl.isAcceptableOrUnknown(
+          data['thumbnail_url']!,
+          _thumbnailUrlMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -3341,6 +3404,18 @@ class $WatchProgressTableTable extends WatchProgressTable
         DriftSqlType.dateTime,
         data['${effectivePrefix}last_watched_at'],
       )!,
+      episodeNumber: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}episode_number'],
+      ),
+      episodeTitle: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}episode_title'],
+      ),
+      thumbnailUrl: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}thumbnail_url'],
+      ),
     );
   }
 
@@ -3363,6 +3438,11 @@ class WatchProgressData extends DataClass
   /// Serialized [WatchCompletionState] enum name.
   final String completionState;
   final DateTime lastWatchedAt;
+
+  /// Cached metadata for Continue Watching UI (prevents API calls).
+  final double? episodeNumber;
+  final String? episodeTitle;
+  final String? thumbnailUrl;
   const WatchProgressData({
     required this.mediaId,
     required this.episodeId,
@@ -3370,6 +3450,9 @@ class WatchProgressData extends DataClass
     this.durationSeconds,
     required this.completionState,
     required this.lastWatchedAt,
+    this.episodeNumber,
+    this.episodeTitle,
+    this.thumbnailUrl,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -3382,6 +3465,15 @@ class WatchProgressData extends DataClass
     }
     map['completion_state'] = Variable<String>(completionState);
     map['last_watched_at'] = Variable<DateTime>(lastWatchedAt);
+    if (!nullToAbsent || episodeNumber != null) {
+      map['episode_number'] = Variable<double>(episodeNumber);
+    }
+    if (!nullToAbsent || episodeTitle != null) {
+      map['episode_title'] = Variable<String>(episodeTitle);
+    }
+    if (!nullToAbsent || thumbnailUrl != null) {
+      map['thumbnail_url'] = Variable<String>(thumbnailUrl);
+    }
     return map;
   }
 
@@ -3395,6 +3487,15 @@ class WatchProgressData extends DataClass
           : Value(durationSeconds),
       completionState: Value(completionState),
       lastWatchedAt: Value(lastWatchedAt),
+      episodeNumber: episodeNumber == null && nullToAbsent
+          ? const Value.absent()
+          : Value(episodeNumber),
+      episodeTitle: episodeTitle == null && nullToAbsent
+          ? const Value.absent()
+          : Value(episodeTitle),
+      thumbnailUrl: thumbnailUrl == null && nullToAbsent
+          ? const Value.absent()
+          : Value(thumbnailUrl),
     );
   }
 
@@ -3410,6 +3511,9 @@ class WatchProgressData extends DataClass
       durationSeconds: serializer.fromJson<int?>(json['durationSeconds']),
       completionState: serializer.fromJson<String>(json['completionState']),
       lastWatchedAt: serializer.fromJson<DateTime>(json['lastWatchedAt']),
+      episodeNumber: serializer.fromJson<double?>(json['episodeNumber']),
+      episodeTitle: serializer.fromJson<String?>(json['episodeTitle']),
+      thumbnailUrl: serializer.fromJson<String?>(json['thumbnailUrl']),
     );
   }
   @override
@@ -3422,6 +3526,9 @@ class WatchProgressData extends DataClass
       'durationSeconds': serializer.toJson<int?>(durationSeconds),
       'completionState': serializer.toJson<String>(completionState),
       'lastWatchedAt': serializer.toJson<DateTime>(lastWatchedAt),
+      'episodeNumber': serializer.toJson<double?>(episodeNumber),
+      'episodeTitle': serializer.toJson<String?>(episodeTitle),
+      'thumbnailUrl': serializer.toJson<String?>(thumbnailUrl),
     };
   }
 
@@ -3432,6 +3539,9 @@ class WatchProgressData extends DataClass
     Value<int?> durationSeconds = const Value.absent(),
     String? completionState,
     DateTime? lastWatchedAt,
+    Value<double?> episodeNumber = const Value.absent(),
+    Value<String?> episodeTitle = const Value.absent(),
+    Value<String?> thumbnailUrl = const Value.absent(),
   }) => WatchProgressData(
     mediaId: mediaId ?? this.mediaId,
     episodeId: episodeId ?? this.episodeId,
@@ -3441,6 +3551,11 @@ class WatchProgressData extends DataClass
         : this.durationSeconds,
     completionState: completionState ?? this.completionState,
     lastWatchedAt: lastWatchedAt ?? this.lastWatchedAt,
+    episodeNumber: episodeNumber.present
+        ? episodeNumber.value
+        : this.episodeNumber,
+    episodeTitle: episodeTitle.present ? episodeTitle.value : this.episodeTitle,
+    thumbnailUrl: thumbnailUrl.present ? thumbnailUrl.value : this.thumbnailUrl,
   );
   WatchProgressData copyWithCompanion(WatchProgressTableCompanion data) {
     return WatchProgressData(
@@ -3458,6 +3573,15 @@ class WatchProgressData extends DataClass
       lastWatchedAt: data.lastWatchedAt.present
           ? data.lastWatchedAt.value
           : this.lastWatchedAt,
+      episodeNumber: data.episodeNumber.present
+          ? data.episodeNumber.value
+          : this.episodeNumber,
+      episodeTitle: data.episodeTitle.present
+          ? data.episodeTitle.value
+          : this.episodeTitle,
+      thumbnailUrl: data.thumbnailUrl.present
+          ? data.thumbnailUrl.value
+          : this.thumbnailUrl,
     );
   }
 
@@ -3469,7 +3593,10 @@ class WatchProgressData extends DataClass
           ..write('positionSeconds: $positionSeconds, ')
           ..write('durationSeconds: $durationSeconds, ')
           ..write('completionState: $completionState, ')
-          ..write('lastWatchedAt: $lastWatchedAt')
+          ..write('lastWatchedAt: $lastWatchedAt, ')
+          ..write('episodeNumber: $episodeNumber, ')
+          ..write('episodeTitle: $episodeTitle, ')
+          ..write('thumbnailUrl: $thumbnailUrl')
           ..write(')'))
         .toString();
   }
@@ -3482,6 +3609,9 @@ class WatchProgressData extends DataClass
     durationSeconds,
     completionState,
     lastWatchedAt,
+    episodeNumber,
+    episodeTitle,
+    thumbnailUrl,
   );
   @override
   bool operator ==(Object other) =>
@@ -3492,7 +3622,10 @@ class WatchProgressData extends DataClass
           other.positionSeconds == this.positionSeconds &&
           other.durationSeconds == this.durationSeconds &&
           other.completionState == this.completionState &&
-          other.lastWatchedAt == this.lastWatchedAt);
+          other.lastWatchedAt == this.lastWatchedAt &&
+          other.episodeNumber == this.episodeNumber &&
+          other.episodeTitle == this.episodeTitle &&
+          other.thumbnailUrl == this.thumbnailUrl);
 }
 
 class WatchProgressTableCompanion extends UpdateCompanion<WatchProgressData> {
@@ -3502,6 +3635,9 @@ class WatchProgressTableCompanion extends UpdateCompanion<WatchProgressData> {
   final Value<int?> durationSeconds;
   final Value<String> completionState;
   final Value<DateTime> lastWatchedAt;
+  final Value<double?> episodeNumber;
+  final Value<String?> episodeTitle;
+  final Value<String?> thumbnailUrl;
   final Value<int> rowid;
   const WatchProgressTableCompanion({
     this.mediaId = const Value.absent(),
@@ -3510,6 +3646,9 @@ class WatchProgressTableCompanion extends UpdateCompanion<WatchProgressData> {
     this.durationSeconds = const Value.absent(),
     this.completionState = const Value.absent(),
     this.lastWatchedAt = const Value.absent(),
+    this.episodeNumber = const Value.absent(),
+    this.episodeTitle = const Value.absent(),
+    this.thumbnailUrl = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   WatchProgressTableCompanion.insert({
@@ -3519,6 +3658,9 @@ class WatchProgressTableCompanion extends UpdateCompanion<WatchProgressData> {
     this.durationSeconds = const Value.absent(),
     required String completionState,
     required DateTime lastWatchedAt,
+    this.episodeNumber = const Value.absent(),
+    this.episodeTitle = const Value.absent(),
+    this.thumbnailUrl = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : mediaId = Value(mediaId),
        episodeId = Value(episodeId),
@@ -3532,6 +3674,9 @@ class WatchProgressTableCompanion extends UpdateCompanion<WatchProgressData> {
     Expression<int>? durationSeconds,
     Expression<String>? completionState,
     Expression<DateTime>? lastWatchedAt,
+    Expression<double>? episodeNumber,
+    Expression<String>? episodeTitle,
+    Expression<String>? thumbnailUrl,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -3541,6 +3686,9 @@ class WatchProgressTableCompanion extends UpdateCompanion<WatchProgressData> {
       if (durationSeconds != null) 'duration_seconds': durationSeconds,
       if (completionState != null) 'completion_state': completionState,
       if (lastWatchedAt != null) 'last_watched_at': lastWatchedAt,
+      if (episodeNumber != null) 'episode_number': episodeNumber,
+      if (episodeTitle != null) 'episode_title': episodeTitle,
+      if (thumbnailUrl != null) 'thumbnail_url': thumbnailUrl,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -3552,6 +3700,9 @@ class WatchProgressTableCompanion extends UpdateCompanion<WatchProgressData> {
     Value<int?>? durationSeconds,
     Value<String>? completionState,
     Value<DateTime>? lastWatchedAt,
+    Value<double?>? episodeNumber,
+    Value<String?>? episodeTitle,
+    Value<String?>? thumbnailUrl,
     Value<int>? rowid,
   }) {
     return WatchProgressTableCompanion(
@@ -3561,6 +3712,9 @@ class WatchProgressTableCompanion extends UpdateCompanion<WatchProgressData> {
       durationSeconds: durationSeconds ?? this.durationSeconds,
       completionState: completionState ?? this.completionState,
       lastWatchedAt: lastWatchedAt ?? this.lastWatchedAt,
+      episodeNumber: episodeNumber ?? this.episodeNumber,
+      episodeTitle: episodeTitle ?? this.episodeTitle,
+      thumbnailUrl: thumbnailUrl ?? this.thumbnailUrl,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -3586,6 +3740,15 @@ class WatchProgressTableCompanion extends UpdateCompanion<WatchProgressData> {
     if (lastWatchedAt.present) {
       map['last_watched_at'] = Variable<DateTime>(lastWatchedAt.value);
     }
+    if (episodeNumber.present) {
+      map['episode_number'] = Variable<double>(episodeNumber.value);
+    }
+    if (episodeTitle.present) {
+      map['episode_title'] = Variable<String>(episodeTitle.value);
+    }
+    if (thumbnailUrl.present) {
+      map['thumbnail_url'] = Variable<String>(thumbnailUrl.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -3601,6 +3764,9 @@ class WatchProgressTableCompanion extends UpdateCompanion<WatchProgressData> {
           ..write('durationSeconds: $durationSeconds, ')
           ..write('completionState: $completionState, ')
           ..write('lastWatchedAt: $lastWatchedAt, ')
+          ..write('episodeNumber: $episodeNumber, ')
+          ..write('episodeTitle: $episodeTitle, ')
+          ..write('thumbnailUrl: $thumbnailUrl, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -4730,6 +4896,809 @@ class MetadataCacheEntriesTableCompanion
   }
 }
 
+class $PlaylistsTableTable extends PlaylistsTable
+    with TableInfo<$PlaylistsTableTable, PlaylistData> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $PlaylistsTableTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _descriptionMeta = const VerificationMeta(
+    'description',
+  );
+  @override
+  late final GeneratedColumn<String> description = GeneratedColumn<String>(
+    'description',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _providerMeta = const VerificationMeta(
+    'provider',
+  );
+  @override
+  late final GeneratedColumn<String> provider = GeneratedColumn<String>(
+    'provider',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _providerPlaylistIdMeta =
+      const VerificationMeta('providerPlaylistId');
+  @override
+  late final GeneratedColumn<String> providerPlaylistId =
+      GeneratedColumn<String>(
+        'provider_playlist_id',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+      );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    name,
+    description,
+    provider,
+    providerPlaylistId,
+    updatedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'playlists';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<PlaylistData> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    if (data.containsKey('description')) {
+      context.handle(
+        _descriptionMeta,
+        description.isAcceptableOrUnknown(
+          data['description']!,
+          _descriptionMeta,
+        ),
+      );
+    }
+    if (data.containsKey('provider')) {
+      context.handle(
+        _providerMeta,
+        provider.isAcceptableOrUnknown(data['provider']!, _providerMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_providerMeta);
+    }
+    if (data.containsKey('provider_playlist_id')) {
+      context.handle(
+        _providerPlaylistIdMeta,
+        providerPlaylistId.isAcceptableOrUnknown(
+          data['provider_playlist_id']!,
+          _providerPlaylistIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_providerPlaylistIdMeta);
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  PlaylistData map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return PlaylistData(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      description: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}description'],
+      ),
+      provider: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}provider'],
+      )!,
+      providerPlaylistId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}provider_playlist_id'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
+    );
+  }
+
+  @override
+  $PlaylistsTableTable createAlias(String alias) {
+    return $PlaylistsTableTable(attachedDatabase, alias);
+  }
+}
+
+class PlaylistData extends DataClass implements Insertable<PlaylistData> {
+  /// Stable Flurre-internal playlist ID (e.g. 'crunchyroll:1234').
+  final String id;
+
+  /// User-defined name of the playlist.
+  final String name;
+
+  /// Optional description.
+  final String? description;
+
+  /// The provider this playlist originated from (e.g. 'crunchyroll').
+  final String provider;
+
+  /// The provider's original ID for this playlist.
+  final String providerPlaylistId;
+
+  /// Last modification date.
+  final DateTime updatedAt;
+  const PlaylistData({
+    required this.id,
+    required this.name,
+    this.description,
+    required this.provider,
+    required this.providerPlaylistId,
+    required this.updatedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['name'] = Variable<String>(name);
+    if (!nullToAbsent || description != null) {
+      map['description'] = Variable<String>(description);
+    }
+    map['provider'] = Variable<String>(provider);
+    map['provider_playlist_id'] = Variable<String>(providerPlaylistId);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    return map;
+  }
+
+  PlaylistsTableCompanion toCompanion(bool nullToAbsent) {
+    return PlaylistsTableCompanion(
+      id: Value(id),
+      name: Value(name),
+      description: description == null && nullToAbsent
+          ? const Value.absent()
+          : Value(description),
+      provider: Value(provider),
+      providerPlaylistId: Value(providerPlaylistId),
+      updatedAt: Value(updatedAt),
+    );
+  }
+
+  factory PlaylistData.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return PlaylistData(
+      id: serializer.fromJson<String>(json['id']),
+      name: serializer.fromJson<String>(json['name']),
+      description: serializer.fromJson<String?>(json['description']),
+      provider: serializer.fromJson<String>(json['provider']),
+      providerPlaylistId: serializer.fromJson<String>(
+        json['providerPlaylistId'],
+      ),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'name': serializer.toJson<String>(name),
+      'description': serializer.toJson<String?>(description),
+      'provider': serializer.toJson<String>(provider),
+      'providerPlaylistId': serializer.toJson<String>(providerPlaylistId),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+    };
+  }
+
+  PlaylistData copyWith({
+    String? id,
+    String? name,
+    Value<String?> description = const Value.absent(),
+    String? provider,
+    String? providerPlaylistId,
+    DateTime? updatedAt,
+  }) => PlaylistData(
+    id: id ?? this.id,
+    name: name ?? this.name,
+    description: description.present ? description.value : this.description,
+    provider: provider ?? this.provider,
+    providerPlaylistId: providerPlaylistId ?? this.providerPlaylistId,
+    updatedAt: updatedAt ?? this.updatedAt,
+  );
+  PlaylistData copyWithCompanion(PlaylistsTableCompanion data) {
+    return PlaylistData(
+      id: data.id.present ? data.id.value : this.id,
+      name: data.name.present ? data.name.value : this.name,
+      description: data.description.present
+          ? data.description.value
+          : this.description,
+      provider: data.provider.present ? data.provider.value : this.provider,
+      providerPlaylistId: data.providerPlaylistId.present
+          ? data.providerPlaylistId.value
+          : this.providerPlaylistId,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PlaylistData(')
+          ..write('id: $id, ')
+          ..write('name: $name, ')
+          ..write('description: $description, ')
+          ..write('provider: $provider, ')
+          ..write('providerPlaylistId: $providerPlaylistId, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    name,
+    description,
+    provider,
+    providerPlaylistId,
+    updatedAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is PlaylistData &&
+          other.id == this.id &&
+          other.name == this.name &&
+          other.description == this.description &&
+          other.provider == this.provider &&
+          other.providerPlaylistId == this.providerPlaylistId &&
+          other.updatedAt == this.updatedAt);
+}
+
+class PlaylistsTableCompanion extends UpdateCompanion<PlaylistData> {
+  final Value<String> id;
+  final Value<String> name;
+  final Value<String?> description;
+  final Value<String> provider;
+  final Value<String> providerPlaylistId;
+  final Value<DateTime> updatedAt;
+  final Value<int> rowid;
+  const PlaylistsTableCompanion({
+    this.id = const Value.absent(),
+    this.name = const Value.absent(),
+    this.description = const Value.absent(),
+    this.provider = const Value.absent(),
+    this.providerPlaylistId = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  PlaylistsTableCompanion.insert({
+    required String id,
+    required String name,
+    this.description = const Value.absent(),
+    required String provider,
+    required String providerPlaylistId,
+    required DateTime updatedAt,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       name = Value(name),
+       provider = Value(provider),
+       providerPlaylistId = Value(providerPlaylistId),
+       updatedAt = Value(updatedAt);
+  static Insertable<PlaylistData> custom({
+    Expression<String>? id,
+    Expression<String>? name,
+    Expression<String>? description,
+    Expression<String>? provider,
+    Expression<String>? providerPlaylistId,
+    Expression<DateTime>? updatedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (name != null) 'name': name,
+      if (description != null) 'description': description,
+      if (provider != null) 'provider': provider,
+      if (providerPlaylistId != null)
+        'provider_playlist_id': providerPlaylistId,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  PlaylistsTableCompanion copyWith({
+    Value<String>? id,
+    Value<String>? name,
+    Value<String?>? description,
+    Value<String>? provider,
+    Value<String>? providerPlaylistId,
+    Value<DateTime>? updatedAt,
+    Value<int>? rowid,
+  }) {
+    return PlaylistsTableCompanion(
+      id: id ?? this.id,
+      name: name ?? this.name,
+      description: description ?? this.description,
+      provider: provider ?? this.provider,
+      providerPlaylistId: providerPlaylistId ?? this.providerPlaylistId,
+      updatedAt: updatedAt ?? this.updatedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (description.present) {
+      map['description'] = Variable<String>(description.value);
+    }
+    if (provider.present) {
+      map['provider'] = Variable<String>(provider.value);
+    }
+    if (providerPlaylistId.present) {
+      map['provider_playlist_id'] = Variable<String>(providerPlaylistId.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PlaylistsTableCompanion(')
+          ..write('id: $id, ')
+          ..write('name: $name, ')
+          ..write('description: $description, ')
+          ..write('provider: $provider, ')
+          ..write('providerPlaylistId: $providerPlaylistId, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $PlaylistItemsTableTable extends PlaylistItemsTable
+    with TableInfo<$PlaylistItemsTableTable, PlaylistItemData> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $PlaylistItemsTableTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _playlistIdMeta = const VerificationMeta(
+    'playlistId',
+  );
+  @override
+  late final GeneratedColumn<String> playlistId = GeneratedColumn<String>(
+    'playlist_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _mediaIdMeta = const VerificationMeta(
+    'mediaId',
+  );
+  @override
+  late final GeneratedColumn<String> mediaId = GeneratedColumn<String>(
+    'media_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _positionMeta = const VerificationMeta(
+    'position',
+  );
+  @override
+  late final GeneratedColumn<int> position = GeneratedColumn<int>(
+    'position',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _addedAtMeta = const VerificationMeta(
+    'addedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> addedAt = GeneratedColumn<DateTime>(
+    'added_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    playlistId,
+    mediaId,
+    position,
+    addedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'playlist_items';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<PlaylistItemData> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('playlist_id')) {
+      context.handle(
+        _playlistIdMeta,
+        playlistId.isAcceptableOrUnknown(data['playlist_id']!, _playlistIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_playlistIdMeta);
+    }
+    if (data.containsKey('media_id')) {
+      context.handle(
+        _mediaIdMeta,
+        mediaId.isAcceptableOrUnknown(data['media_id']!, _mediaIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_mediaIdMeta);
+    }
+    if (data.containsKey('position')) {
+      context.handle(
+        _positionMeta,
+        position.isAcceptableOrUnknown(data['position']!, _positionMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_positionMeta);
+    }
+    if (data.containsKey('added_at')) {
+      context.handle(
+        _addedAtMeta,
+        addedAt.isAcceptableOrUnknown(data['added_at']!, _addedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_addedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  PlaylistItemData map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return PlaylistItemData(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      playlistId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}playlist_id'],
+      )!,
+      mediaId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}media_id'],
+      )!,
+      position: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}position'],
+      )!,
+      addedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}added_at'],
+      )!,
+    );
+  }
+
+  @override
+  $PlaylistItemsTableTable createAlias(String alias) {
+    return $PlaylistItemsTableTable(attachedDatabase, alias);
+  }
+}
+
+class PlaylistItemData extends DataClass
+    implements Insertable<PlaylistItemData> {
+  /// Auto-incrementing primary key for the many-to-many relationship.
+  final int id;
+
+  /// Reference to the playlist.
+  final String playlistId;
+
+  /// Reference to the canonical media.
+  final String mediaId;
+
+  /// 0-indexed position within the playlist, if ordered.
+  final int position;
+
+  /// When this item was added or synced.
+  final DateTime addedAt;
+  const PlaylistItemData({
+    required this.id,
+    required this.playlistId,
+    required this.mediaId,
+    required this.position,
+    required this.addedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['playlist_id'] = Variable<String>(playlistId);
+    map['media_id'] = Variable<String>(mediaId);
+    map['position'] = Variable<int>(position);
+    map['added_at'] = Variable<DateTime>(addedAt);
+    return map;
+  }
+
+  PlaylistItemsTableCompanion toCompanion(bool nullToAbsent) {
+    return PlaylistItemsTableCompanion(
+      id: Value(id),
+      playlistId: Value(playlistId),
+      mediaId: Value(mediaId),
+      position: Value(position),
+      addedAt: Value(addedAt),
+    );
+  }
+
+  factory PlaylistItemData.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return PlaylistItemData(
+      id: serializer.fromJson<int>(json['id']),
+      playlistId: serializer.fromJson<String>(json['playlistId']),
+      mediaId: serializer.fromJson<String>(json['mediaId']),
+      position: serializer.fromJson<int>(json['position']),
+      addedAt: serializer.fromJson<DateTime>(json['addedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'playlistId': serializer.toJson<String>(playlistId),
+      'mediaId': serializer.toJson<String>(mediaId),
+      'position': serializer.toJson<int>(position),
+      'addedAt': serializer.toJson<DateTime>(addedAt),
+    };
+  }
+
+  PlaylistItemData copyWith({
+    int? id,
+    String? playlistId,
+    String? mediaId,
+    int? position,
+    DateTime? addedAt,
+  }) => PlaylistItemData(
+    id: id ?? this.id,
+    playlistId: playlistId ?? this.playlistId,
+    mediaId: mediaId ?? this.mediaId,
+    position: position ?? this.position,
+    addedAt: addedAt ?? this.addedAt,
+  );
+  PlaylistItemData copyWithCompanion(PlaylistItemsTableCompanion data) {
+    return PlaylistItemData(
+      id: data.id.present ? data.id.value : this.id,
+      playlistId: data.playlistId.present
+          ? data.playlistId.value
+          : this.playlistId,
+      mediaId: data.mediaId.present ? data.mediaId.value : this.mediaId,
+      position: data.position.present ? data.position.value : this.position,
+      addedAt: data.addedAt.present ? data.addedAt.value : this.addedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PlaylistItemData(')
+          ..write('id: $id, ')
+          ..write('playlistId: $playlistId, ')
+          ..write('mediaId: $mediaId, ')
+          ..write('position: $position, ')
+          ..write('addedAt: $addedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, playlistId, mediaId, position, addedAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is PlaylistItemData &&
+          other.id == this.id &&
+          other.playlistId == this.playlistId &&
+          other.mediaId == this.mediaId &&
+          other.position == this.position &&
+          other.addedAt == this.addedAt);
+}
+
+class PlaylistItemsTableCompanion extends UpdateCompanion<PlaylistItemData> {
+  final Value<int> id;
+  final Value<String> playlistId;
+  final Value<String> mediaId;
+  final Value<int> position;
+  final Value<DateTime> addedAt;
+  const PlaylistItemsTableCompanion({
+    this.id = const Value.absent(),
+    this.playlistId = const Value.absent(),
+    this.mediaId = const Value.absent(),
+    this.position = const Value.absent(),
+    this.addedAt = const Value.absent(),
+  });
+  PlaylistItemsTableCompanion.insert({
+    this.id = const Value.absent(),
+    required String playlistId,
+    required String mediaId,
+    required int position,
+    required DateTime addedAt,
+  }) : playlistId = Value(playlistId),
+       mediaId = Value(mediaId),
+       position = Value(position),
+       addedAt = Value(addedAt);
+  static Insertable<PlaylistItemData> custom({
+    Expression<int>? id,
+    Expression<String>? playlistId,
+    Expression<String>? mediaId,
+    Expression<int>? position,
+    Expression<DateTime>? addedAt,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (playlistId != null) 'playlist_id': playlistId,
+      if (mediaId != null) 'media_id': mediaId,
+      if (position != null) 'position': position,
+      if (addedAt != null) 'added_at': addedAt,
+    });
+  }
+
+  PlaylistItemsTableCompanion copyWith({
+    Value<int>? id,
+    Value<String>? playlistId,
+    Value<String>? mediaId,
+    Value<int>? position,
+    Value<DateTime>? addedAt,
+  }) {
+    return PlaylistItemsTableCompanion(
+      id: id ?? this.id,
+      playlistId: playlistId ?? this.playlistId,
+      mediaId: mediaId ?? this.mediaId,
+      position: position ?? this.position,
+      addedAt: addedAt ?? this.addedAt,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (playlistId.present) {
+      map['playlist_id'] = Variable<String>(playlistId.value);
+    }
+    if (mediaId.present) {
+      map['media_id'] = Variable<String>(mediaId.value);
+    }
+    if (position.present) {
+      map['position'] = Variable<int>(position.value);
+    }
+    if (addedAt.present) {
+      map['added_at'] = Variable<DateTime>(addedAt.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PlaylistItemsTableCompanion(')
+          ..write('id: $id, ')
+          ..write('playlistId: $playlistId, ')
+          ..write('mediaId: $mediaId, ')
+          ..write('position: $position, ')
+          ..write('addedAt: $addedAt')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -4750,6 +5719,9 @@ abstract class _$AppDatabase extends GeneratedDatabase {
       $ProviderPreferencesTableTable(this);
   late final $MetadataCacheEntriesTableTable metadataCacheEntriesTable =
       $MetadataCacheEntriesTableTable(this);
+  late final $PlaylistsTableTable playlistsTable = $PlaylistsTableTable(this);
+  late final $PlaylistItemsTableTable playlistItemsTable =
+      $PlaylistItemsTableTable(this);
   late final MediaDao mediaDao = MediaDao(this as AppDatabase);
   late final SeasonDao seasonDao = SeasonDao(this as AppDatabase);
   late final WatchProgressDao watchProgressDao = WatchProgressDao(
@@ -4761,6 +5733,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final MetadataCacheDao metadataCacheDao = MetadataCacheDao(
     this as AppDatabase,
   );
+  late final PlaylistDao playlistDao = PlaylistDao(this as AppDatabase);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -4775,6 +5748,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     libraryItemsTable,
     providerPreferencesTable,
     metadataCacheEntriesTable,
+    playlistsTable,
+    playlistItemsTable,
   ];
 }
 
@@ -6284,6 +7259,9 @@ typedef $$WatchProgressTableTableCreateCompanionBuilder =
       Value<int?> durationSeconds,
       required String completionState,
       required DateTime lastWatchedAt,
+      Value<double?> episodeNumber,
+      Value<String?> episodeTitle,
+      Value<String?> thumbnailUrl,
       Value<int> rowid,
     });
 typedef $$WatchProgressTableTableUpdateCompanionBuilder =
@@ -6294,6 +7272,9 @@ typedef $$WatchProgressTableTableUpdateCompanionBuilder =
       Value<int?> durationSeconds,
       Value<String> completionState,
       Value<DateTime> lastWatchedAt,
+      Value<double?> episodeNumber,
+      Value<String?> episodeTitle,
+      Value<String?> thumbnailUrl,
       Value<int> rowid,
     });
 
@@ -6333,6 +7314,21 @@ class $$WatchProgressTableTableFilterComposer
 
   ColumnFilters<DateTime> get lastWatchedAt => $composableBuilder(
     column: $table.lastWatchedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get episodeNumber => $composableBuilder(
+    column: $table.episodeNumber,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get episodeTitle => $composableBuilder(
+    column: $table.episodeTitle,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get thumbnailUrl => $composableBuilder(
+    column: $table.thumbnailUrl,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -6375,6 +7371,21 @@ class $$WatchProgressTableTableOrderingComposer
     column: $table.lastWatchedAt,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<double> get episodeNumber => $composableBuilder(
+    column: $table.episodeNumber,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get episodeTitle => $composableBuilder(
+    column: $table.episodeTitle,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get thumbnailUrl => $composableBuilder(
+    column: $table.thumbnailUrl,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$WatchProgressTableTableAnnotationComposer
@@ -6409,6 +7420,21 @@ class $$WatchProgressTableTableAnnotationComposer
 
   GeneratedColumn<DateTime> get lastWatchedAt => $composableBuilder(
     column: $table.lastWatchedAt,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<double> get episodeNumber => $composableBuilder(
+    column: $table.episodeNumber,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get episodeTitle => $composableBuilder(
+    column: $table.episodeTitle,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get thumbnailUrl => $composableBuilder(
+    column: $table.thumbnailUrl,
     builder: (column) => column,
   );
 }
@@ -6459,6 +7485,9 @@ class $$WatchProgressTableTableTableManager
                 Value<int?> durationSeconds = const Value.absent(),
                 Value<String> completionState = const Value.absent(),
                 Value<DateTime> lastWatchedAt = const Value.absent(),
+                Value<double?> episodeNumber = const Value.absent(),
+                Value<String?> episodeTitle = const Value.absent(),
+                Value<String?> thumbnailUrl = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => WatchProgressTableCompanion(
                 mediaId: mediaId,
@@ -6467,6 +7496,9 @@ class $$WatchProgressTableTableTableManager
                 durationSeconds: durationSeconds,
                 completionState: completionState,
                 lastWatchedAt: lastWatchedAt,
+                episodeNumber: episodeNumber,
+                episodeTitle: episodeTitle,
+                thumbnailUrl: thumbnailUrl,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -6477,6 +7509,9 @@ class $$WatchProgressTableTableTableManager
                 Value<int?> durationSeconds = const Value.absent(),
                 required String completionState,
                 required DateTime lastWatchedAt,
+                Value<double?> episodeNumber = const Value.absent(),
+                Value<String?> episodeTitle = const Value.absent(),
+                Value<String?> thumbnailUrl = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => WatchProgressTableCompanion.insert(
                 mediaId: mediaId,
@@ -6485,6 +7520,9 @@ class $$WatchProgressTableTableTableManager
                 durationSeconds: durationSeconds,
                 completionState: completionState,
                 lastWatchedAt: lastWatchedAt,
+                episodeNumber: episodeNumber,
+                episodeTitle: episodeTitle,
+                thumbnailUrl: thumbnailUrl,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -7158,6 +8196,440 @@ typedef $$MetadataCacheEntriesTableTableProcessedTableManager =
       MetadataCacheEntryData,
       PrefetchHooks Function()
     >;
+typedef $$PlaylistsTableTableCreateCompanionBuilder =
+    PlaylistsTableCompanion Function({
+      required String id,
+      required String name,
+      Value<String?> description,
+      required String provider,
+      required String providerPlaylistId,
+      required DateTime updatedAt,
+      Value<int> rowid,
+    });
+typedef $$PlaylistsTableTableUpdateCompanionBuilder =
+    PlaylistsTableCompanion Function({
+      Value<String> id,
+      Value<String> name,
+      Value<String?> description,
+      Value<String> provider,
+      Value<String> providerPlaylistId,
+      Value<DateTime> updatedAt,
+      Value<int> rowid,
+    });
+
+class $$PlaylistsTableTableFilterComposer
+    extends Composer<_$AppDatabase, $PlaylistsTableTable> {
+  $$PlaylistsTableTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get description => $composableBuilder(
+    column: $table.description,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get provider => $composableBuilder(
+    column: $table.provider,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get providerPlaylistId => $composableBuilder(
+    column: $table.providerPlaylistId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$PlaylistsTableTableOrderingComposer
+    extends Composer<_$AppDatabase, $PlaylistsTableTable> {
+  $$PlaylistsTableTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get description => $composableBuilder(
+    column: $table.description,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get provider => $composableBuilder(
+    column: $table.provider,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get providerPlaylistId => $composableBuilder(
+    column: $table.providerPlaylistId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$PlaylistsTableTableAnnotationComposer
+    extends Composer<_$AppDatabase, $PlaylistsTableTable> {
+  $$PlaylistsTableTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<String> get description => $composableBuilder(
+    column: $table.description,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get provider =>
+      $composableBuilder(column: $table.provider, builder: (column) => column);
+
+  GeneratedColumn<String> get providerPlaylistId => $composableBuilder(
+    column: $table.providerPlaylistId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+}
+
+class $$PlaylistsTableTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $PlaylistsTableTable,
+          PlaylistData,
+          $$PlaylistsTableTableFilterComposer,
+          $$PlaylistsTableTableOrderingComposer,
+          $$PlaylistsTableTableAnnotationComposer,
+          $$PlaylistsTableTableCreateCompanionBuilder,
+          $$PlaylistsTableTableUpdateCompanionBuilder,
+          (
+            PlaylistData,
+            BaseReferences<_$AppDatabase, $PlaylistsTableTable, PlaylistData>,
+          ),
+          PlaylistData,
+          PrefetchHooks Function()
+        > {
+  $$PlaylistsTableTableTableManager(
+    _$AppDatabase db,
+    $PlaylistsTableTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$PlaylistsTableTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$PlaylistsTableTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$PlaylistsTableTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<String?> description = const Value.absent(),
+                Value<String> provider = const Value.absent(),
+                Value<String> providerPlaylistId = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => PlaylistsTableCompanion(
+                id: id,
+                name: name,
+                description: description,
+                provider: provider,
+                providerPlaylistId: providerPlaylistId,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String name,
+                Value<String?> description = const Value.absent(),
+                required String provider,
+                required String providerPlaylistId,
+                required DateTime updatedAt,
+                Value<int> rowid = const Value.absent(),
+              }) => PlaylistsTableCompanion.insert(
+                id: id,
+                name: name,
+                description: description,
+                provider: provider,
+                providerPlaylistId: providerPlaylistId,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$PlaylistsTableTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $PlaylistsTableTable,
+      PlaylistData,
+      $$PlaylistsTableTableFilterComposer,
+      $$PlaylistsTableTableOrderingComposer,
+      $$PlaylistsTableTableAnnotationComposer,
+      $$PlaylistsTableTableCreateCompanionBuilder,
+      $$PlaylistsTableTableUpdateCompanionBuilder,
+      (
+        PlaylistData,
+        BaseReferences<_$AppDatabase, $PlaylistsTableTable, PlaylistData>,
+      ),
+      PlaylistData,
+      PrefetchHooks Function()
+    >;
+typedef $$PlaylistItemsTableTableCreateCompanionBuilder =
+    PlaylistItemsTableCompanion Function({
+      Value<int> id,
+      required String playlistId,
+      required String mediaId,
+      required int position,
+      required DateTime addedAt,
+    });
+typedef $$PlaylistItemsTableTableUpdateCompanionBuilder =
+    PlaylistItemsTableCompanion Function({
+      Value<int> id,
+      Value<String> playlistId,
+      Value<String> mediaId,
+      Value<int> position,
+      Value<DateTime> addedAt,
+    });
+
+class $$PlaylistItemsTableTableFilterComposer
+    extends Composer<_$AppDatabase, $PlaylistItemsTableTable> {
+  $$PlaylistItemsTableTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get playlistId => $composableBuilder(
+    column: $table.playlistId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get mediaId => $composableBuilder(
+    column: $table.mediaId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get position => $composableBuilder(
+    column: $table.position,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get addedAt => $composableBuilder(
+    column: $table.addedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$PlaylistItemsTableTableOrderingComposer
+    extends Composer<_$AppDatabase, $PlaylistItemsTableTable> {
+  $$PlaylistItemsTableTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get playlistId => $composableBuilder(
+    column: $table.playlistId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get mediaId => $composableBuilder(
+    column: $table.mediaId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get position => $composableBuilder(
+    column: $table.position,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get addedAt => $composableBuilder(
+    column: $table.addedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$PlaylistItemsTableTableAnnotationComposer
+    extends Composer<_$AppDatabase, $PlaylistItemsTableTable> {
+  $$PlaylistItemsTableTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get playlistId => $composableBuilder(
+    column: $table.playlistId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get mediaId =>
+      $composableBuilder(column: $table.mediaId, builder: (column) => column);
+
+  GeneratedColumn<int> get position =>
+      $composableBuilder(column: $table.position, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get addedAt =>
+      $composableBuilder(column: $table.addedAt, builder: (column) => column);
+}
+
+class $$PlaylistItemsTableTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $PlaylistItemsTableTable,
+          PlaylistItemData,
+          $$PlaylistItemsTableTableFilterComposer,
+          $$PlaylistItemsTableTableOrderingComposer,
+          $$PlaylistItemsTableTableAnnotationComposer,
+          $$PlaylistItemsTableTableCreateCompanionBuilder,
+          $$PlaylistItemsTableTableUpdateCompanionBuilder,
+          (
+            PlaylistItemData,
+            BaseReferences<
+              _$AppDatabase,
+              $PlaylistItemsTableTable,
+              PlaylistItemData
+            >,
+          ),
+          PlaylistItemData,
+          PrefetchHooks Function()
+        > {
+  $$PlaylistItemsTableTableTableManager(
+    _$AppDatabase db,
+    $PlaylistItemsTableTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$PlaylistItemsTableTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$PlaylistItemsTableTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$PlaylistItemsTableTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<String> playlistId = const Value.absent(),
+                Value<String> mediaId = const Value.absent(),
+                Value<int> position = const Value.absent(),
+                Value<DateTime> addedAt = const Value.absent(),
+              }) => PlaylistItemsTableCompanion(
+                id: id,
+                playlistId: playlistId,
+                mediaId: mediaId,
+                position: position,
+                addedAt: addedAt,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required String playlistId,
+                required String mediaId,
+                required int position,
+                required DateTime addedAt,
+              }) => PlaylistItemsTableCompanion.insert(
+                id: id,
+                playlistId: playlistId,
+                mediaId: mediaId,
+                position: position,
+                addedAt: addedAt,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$PlaylistItemsTableTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $PlaylistItemsTableTable,
+      PlaylistItemData,
+      $$PlaylistItemsTableTableFilterComposer,
+      $$PlaylistItemsTableTableOrderingComposer,
+      $$PlaylistItemsTableTableAnnotationComposer,
+      $$PlaylistItemsTableTableCreateCompanionBuilder,
+      $$PlaylistItemsTableTableUpdateCompanionBuilder,
+      (
+        PlaylistItemData,
+        BaseReferences<
+          _$AppDatabase,
+          $PlaylistItemsTableTable,
+          PlaylistItemData
+        >,
+      ),
+      PlaylistItemData,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -7186,4 +8658,8 @@ class $AppDatabaseManager {
         _db,
         _db.metadataCacheEntriesTable,
       );
+  $$PlaylistsTableTableTableManager get playlistsTable =>
+      $$PlaylistsTableTableTableManager(_db, _db.playlistsTable);
+  $$PlaylistItemsTableTableTableManager get playlistItemsTable =>
+      $$PlaylistItemsTableTableTableManager(_db, _db.playlistItemsTable);
 }

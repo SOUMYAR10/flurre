@@ -34,11 +34,7 @@ void main() {
     });
 
     test('maps unknown status to unknown', () {
-      final dto = MalAnime(
-        id: 1,
-        title: 'Title',
-        status: 'some_new_status',
-      );
+      final dto = MalAnime(id: 1, title: 'Title', status: 'some_new_status');
 
       final media = MalMapper.toMedia(dto);
       expect(media.status, MediaStatus.unknown);
@@ -56,7 +52,15 @@ void main() {
       );
 
       final media = MalMapper.toMedia(dto);
-      expect(media.alternateTitles, containsAll(['English Title', 'Japanese Title', 'Synonym 1', 'Synonym 2']));
+      expect(
+        media.alternateTitles,
+        containsAll([
+          'English Title',
+          'Japanese Title',
+          'Synonym 1',
+          'Synonym 2',
+        ]),
+      );
     });
 
     test('maps artwork correctly', () {

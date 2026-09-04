@@ -33,6 +33,6 @@ class ProviderIdsTable extends Table {
 
   @override
   List<Set<Column>> get uniqueKeys => [
-        {entityType, entityId, provider},
-      ];
+    {entityType, entityId, provider},
+  ];
 }

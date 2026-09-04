@@ -21,6 +21,9 @@ class MediaListEntry {
     this.score,
     this.episodesWatched,
     this.title,
+    this.posterUrl,
+    this.startedAt,
+    this.completedAt,
   });
 
   /// The [ProviderIdentity.providerId] that owns this list entry.
@@ -39,6 +42,12 @@ class MediaListEntry {
 
   /// Cached title from the provider for display before resolution.
   final String? title;
+  
+  final String? posterUrl;
+  final DateTime? startedAt;
+  final DateTime? completedAt;
+
+
 
   @override
   bool operator ==(Object other) =>

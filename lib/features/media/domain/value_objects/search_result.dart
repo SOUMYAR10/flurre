@@ -55,8 +55,7 @@ class AggregatedSearchResult {
   final List<ProviderFailure> failures;
 
   /// Flat list of all [Media] across all successful providers.
-  List<Media> get allMedia =>
-      providerResults.expand((r) => r.results).toList();
+  List<Media> get allMedia => providerResults.expand((r) => r.results).toList();
 
   bool get hasResults => providerResults.any((r) => r.results.isNotEmpty);
   bool get hasFailures => failures.isNotEmpty;

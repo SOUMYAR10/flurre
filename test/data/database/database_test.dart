@@ -207,32 +207,34 @@ void main() {
       );
     });
 
-    test('upsert on same (entityType, entityId, provider) replaces entry',
-        () async {
-      await db.mediaDao.upsertProviderId(
-        ProviderIdsTableCompanion.insert(
-          entityType: 'media',
-          entityId: 'flurre_1',
-          provider: 'anilist',
-          providerSpecificId: 'old_id',
-        ),
-      );
-      await db.mediaDao.upsertProviderId(
-        ProviderIdsTableCompanion.insert(
-          entityType: 'media',
-          entityId: 'flurre_1',
-          provider: 'anilist',
-          providerSpecificId: 'new_id',
-        ),
-      );
+    test(
+      'upsert on same (entityType, entityId, provider) replaces entry',
+      () async {
+        await db.mediaDao.upsertProviderId(
+          ProviderIdsTableCompanion.insert(
+            entityType: 'media',
+            entityId: 'flurre_1',
+            provider: 'anilist',
+            providerSpecificId: 'old_id',
+          ),
+        );
+        await db.mediaDao.upsertProviderId(
+          ProviderIdsTableCompanion.insert(
+            entityType: 'media',
+            entityId: 'flurre_1',
+            provider: 'anilist',
+            providerSpecificId: 'new_id',
+          ),
+        );
 
-      final ids = await db.mediaDao.getProviderIdsForEntity(
-        entityType: 'media',
-        entityId: 'flurre_1',
-      );
-      expect(ids, hasLength(1));
-      expect(ids.first.providerSpecificId, 'new_id');
-    });
+        final ids = await db.mediaDao.getProviderIdsForEntity(
+          entityType: 'media',
+          entityId: 'flurre_1',
+        );
+        expect(ids, hasLength(1));
+        expect(ids.first.providerSpecificId, 'new_id');
+      },
+    );
 
     test('different entity types are independent', () async {
       await db.mediaDao.upsertProviderId(
@@ -370,7 +372,10 @@ void main() {
       // This is enforced by the schema definition and confirmed by the
       // absence of a thumbnailSource / playback field. The type system
       // enforces this at compile time.
-      expect(ep.thumbnailSource, isNull); // thumbnail exists, playback URL does not
+      expect(
+        ep.thumbnailSource,
+        isNull,
+      ); // thumbnail exists, playback URL does not
     });
 
     test('episode without season has null seasonId', () async {
@@ -477,31 +482,33 @@ void main() {
       );
     });
 
-    test('getRecentlyWatched returns rows in descending timestamp order',
-        () async {
-      await db.watchProgressDao.upsertProgress(
-        WatchProgressTableCompanion.insert(
-          mediaId: 'flurre_1',
-          episodeId: 'ep1',
-          positionSeconds: 600,
-          completionState: 'inProgress',
-          lastWatchedAt: DateTime.utc(2024, 6, 1),
-        ),
-      );
-      await db.watchProgressDao.upsertProgress(
-        WatchProgressTableCompanion.insert(
-          mediaId: 'flurre_1',
-          episodeId: 'ep2',
-          positionSeconds: 200,
-          completionState: 'inProgress',
-          lastWatchedAt: DateTime.utc(2024, 6, 3), // more recent
-        ),
-      );
+    test(
+      'getRecentlyWatched returns rows in descending timestamp order',
+      () async {
+        await db.watchProgressDao.upsertProgress(
+          WatchProgressTableCompanion.insert(
+            mediaId: 'flurre_1',
+            episodeId: 'ep1',
+            positionSeconds: 600,
+            completionState: 'inProgress',
+            lastWatchedAt: DateTime.utc(2024, 6, 1),
+          ),
+        );
+        await db.watchProgressDao.upsertProgress(
+          WatchProgressTableCompanion.insert(
+            mediaId: 'flurre_1',
+            episodeId: 'ep2',
+            positionSeconds: 200,
+            completionState: 'inProgress',
+            lastWatchedAt: DateTime.utc(2024, 6, 3), // more recent
+          ),
+        );
 
-      final recent = await db.watchProgressDao.getRecentlyWatched();
-      expect(recent, hasLength(2));
-      expect(recent.first.episodeId, 'ep2'); // most recent first
-    });
+        final recent = await db.watchProgressDao.getRecentlyWatched();
+        expect(recent, hasLength(2));
+        expect(recent.first.episodeId, 'ep2'); // most recent first
+      },
+    );
   });
 
   // ── LibraryItems ──────────────────────────────────────────────────────────
@@ -627,21 +634,18 @@ void main() {
         ),
       );
 
-      await db.mediaDao.replaceArtworksForMedia(
-        'flurre_1',
-        [
-          ArtworksTableCompanion.insert(
-            mediaId: 'flurre_1',
-            type: 'poster',
-            source: 'https://example.com/new_poster.jpg',
-          ),
-          ArtworksTableCompanion.insert(
-            mediaId: 'flurre_1',
-            type: 'banner',
-            source: 'https://example.com/banner.jpg',
-          ),
-        ],
-      );
+      await db.mediaDao.replaceArtworksForMedia('flurre_1', [
+        ArtworksTableCompanion.insert(
+          mediaId: 'flurre_1',
+          type: 'poster',
+          source: 'https://example.com/new_poster.jpg',
+        ),
+        ArtworksTableCompanion.insert(
+          mediaId: 'flurre_1',
+          type: 'banner',
+          source: 'https://example.com/banner.jpg',
+        ),
+      ]);
 
       final artworks = await db.mediaDao.getArtworksForMedia('flurre_1');
       expect(artworks, hasLength(2));
@@ -662,8 +666,7 @@ void main() {
         ),
       );
 
-      final pref =
-          await db.providerPreferenceDao.getPreference('search');
+      final pref = await db.providerPreferenceDao.getPreference('search');
       expect(pref, isNotNull);
       expect(pref!.primaryProviderId, 'anilist');
       expect(pref.secondaryProviderIds, '[]');
@@ -685,8 +688,7 @@ void main() {
         ),
       );
 
-      final pref =
-          await db.providerPreferenceDao.getPreference('search');
+      final pref = await db.providerPreferenceDao.getPreference('search');
       expect(pref!.primaryProviderId, 'mal');
     });
 
@@ -701,8 +703,7 @@ void main() {
         ),
       );
 
-      final pref =
-          await db.providerPreferenceDao.getPreference('metadata');
+      final pref = await db.providerPreferenceDao.getPreference('metadata');
       expect(pref!.secondaryProviderIds, '["mal","tmdb"]');
       expect(pref.fallbackProviderIds, '["kitsu"]');
     });
@@ -782,43 +783,48 @@ void main() {
         entityId: 'flurre_1',
         providerId: 'anilist',
       );
-      expect(
-        entry!.cachedAt.isAfter(DateTime.utc(2024, 1, 1)),
-        isTrue,
-      );
+      expect(entry!.cachedAt.isAfter(DateTime.utc(2024, 1, 1)), isTrue);
     });
 
-    test('returns null for unknown (entityType, entityId, providerId)', () async {
-      expect(
-        await db.metadataCacheDao.getCacheEntry(
-          entityType: 'media',
-          entityId: 'ghost',
-          providerId: 'anilist',
-        ),
-        isNull,
-      );
-    });
-
-    test('getCacheEntriesForEntity returns all providers for an entity',
-        () async {
-      for (final provider in ['anilist', 'mal']) {
-        await db.metadataCacheDao.upsertCacheEntry(
-          MetadataCacheEntriesTableCompanion.insert(
+    test(
+      'returns null for unknown (entityType, entityId, providerId)',
+      () async {
+        expect(
+          await db.metadataCacheDao.getCacheEntry(
             entityType: 'media',
-            entityId: 'flurre_1',
-            providerId: provider,
-            cachedAt: DateTime.utc(2024),
+            entityId: 'ghost',
+            providerId: 'anilist',
           ),
+          isNull,
         );
-      }
+      },
+    );
 
-      final entries = await db.metadataCacheDao.getCacheEntriesForEntity(
-        entityType: 'media',
-        entityId: 'flurre_1',
-      );
-      expect(entries, hasLength(2));
-      expect(entries.map((e) => e.providerId), containsAll(['anilist', 'mal']));
-    });
+    test(
+      'getCacheEntriesForEntity returns all providers for an entity',
+      () async {
+        for (final provider in ['anilist', 'mal']) {
+          await db.metadataCacheDao.upsertCacheEntry(
+            MetadataCacheEntriesTableCompanion.insert(
+              entityType: 'media',
+              entityId: 'flurre_1',
+              providerId: provider,
+              cachedAt: DateTime.utc(2024),
+            ),
+          );
+        }
+
+        final entries = await db.metadataCacheDao.getCacheEntriesForEntity(
+          entityType: 'media',
+          entityId: 'flurre_1',
+        );
+        expect(entries, hasLength(2));
+        expect(
+          entries.map((e) => e.providerId),
+          containsAll(['anilist', 'mal']),
+        );
+      },
+    );
   });
 
   // ── Domain ↔ Database mappers ─────────────────────────────────────────────
@@ -862,7 +868,8 @@ void main() {
 
       // Insert
       await db.mediaDao.upsertMedia(
-          MediaMapper.toRow(media: media, cachedAt: cachedAt));
+        MediaMapper.toRow(media: media, cachedAt: cachedAt),
+      );
       for (final row in MediaMapper.toProviderIdRows(
         mediaId: media.id,
         providerIds: media.providerIds,
@@ -882,8 +889,11 @@ void main() {
       );
       final artRows = await db.mediaDao.getArtworksForMedia('flurre_1');
 
-      final restored =
-          MediaMapper.toDomain(data: row!, providerIds: pidRows, artworks: artRows);
+      final restored = MediaMapper.toDomain(
+        data: row!,
+        providerIds: pidRows,
+        artworks: artRows,
+      );
 
       expect(restored.id, 'flurre_1');
       expect(restored.title, 'Iron Resonance');
@@ -939,7 +949,8 @@ void main() {
       );
 
       await db.seasonDao.upsertSeason(
-          SeasonMapper.toRow(season: season, cachedAt: DateTime.utc(2024)));
+        SeasonMapper.toRow(season: season, cachedAt: DateTime.utc(2024)),
+      );
       for (final row in SeasonMapper.toProviderIdRows(
         seasonId: season.id,
         providerIds: season.providerIds,
@@ -985,7 +996,8 @@ void main() {
       );
 
       await db.seasonDao.upsertEpisode(
-          EpisodeMapper.toRow(episode: episode, cachedAt: DateTime.utc(2024)));
+        EpisodeMapper.toRow(episode: episode, cachedAt: DateTime.utc(2024)),
+      );
       for (final row in EpisodeMapper.toProviderIdRows(
         episodeId: episode.id,
         providerIds: episode.providerIds,
@@ -998,8 +1010,7 @@ void main() {
         entityType: 'episode',
         entityId: 'ep1',
       );
-      final restored =
-          EpisodeMapper.toDomain(data: row!, providerIds: pidRows);
+      final restored = EpisodeMapper.toDomain(data: row!, providerIds: pidRows);
 
       expect(restored.id, 'ep1');
       expect(restored.title, 'Pilot');
@@ -1026,8 +1037,9 @@ void main() {
         lastWatchedAt: DateTime.utc(2024, 6, 1),
       );
 
-      await db.watchProgressDao
-          .upsertProgress(WatchProgressMapper.toRow(progress));
+      await db.watchProgressDao.upsertProgress(
+        WatchProgressMapper.toRow(progress),
+      );
 
       final row = await db.watchProgressDao.getProgress(
         mediaId: 'flurre_1',
@@ -1054,10 +1066,13 @@ void main() {
         lastWatchedAt: DateTime.utc(2024),
       );
 
-      await db.watchProgressDao
-          .upsertProgress(WatchProgressMapper.toRow(progress));
-      final row = await db.watchProgressDao
-          .getProgress(mediaId: 'flurre_1', episodeId: 'ep1');
+      await db.watchProgressDao.upsertProgress(
+        WatchProgressMapper.toRow(progress),
+      );
+      final row = await db.watchProgressDao.getProgress(
+        mediaId: 'flurre_1',
+        episodeId: 'ep1',
+      );
       final restored = WatchProgressMapper.toDomain(row!);
 
       expect(restored.isCompleted, isTrue);
@@ -1075,7 +1090,9 @@ void main() {
         isFavorite: false,
       );
 
-      await db.libraryDao.upsertLibraryItem(LibraryItemMapper.toRow(item: item));
+      await db.libraryDao.upsertLibraryItem(
+        LibraryItemMapper.toRow(item: item),
+      );
 
       final row = await db.libraryDao.getLibraryItem('flurre_1');
       final restored = LibraryItemMapper.toDomain(row!);

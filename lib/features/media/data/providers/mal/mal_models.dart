@@ -2,10 +2,11 @@ class MalNode<T> {
   final T node;
   MalNode({required this.node});
 
-  factory MalNode.fromJson(Map<String, dynamic> json, T Function(Map<String, dynamic>) fromJsonT) {
-    return MalNode(
-      node: fromJsonT(json['node'] as Map<String, dynamic>),
-    );
+  factory MalNode.fromJson(
+    Map<String, dynamic> json,
+    T Function(Map<String, dynamic>) fromJsonT,
+  ) {
+    return MalNode(node: fromJsonT(json['node'] as Map<String, dynamic>));
   }
 }
 
@@ -15,13 +16,22 @@ class MalPagedResponse<T> {
 
   MalPagedResponse({required this.data, this.paging});
 
-  factory MalPagedResponse.fromJson(Map<String, dynamic> json, T Function(Map<String, dynamic>) fromJsonT) {
+  factory MalPagedResponse.fromJson(
+    Map<String, dynamic> json,
+    T Function(Map<String, dynamic>) fromJsonT,
+  ) {
     return MalPagedResponse(
-      data: (json['data'] as List<dynamic>?)
-              ?.map((e) => MalNode<T>.fromJson(e as Map<String, dynamic>, fromJsonT))
+      data:
+          (json['data'] as List<dynamic>?)
+              ?.map(
+                (e) =>
+                    MalNode<T>.fromJson(e as Map<String, dynamic>, fromJsonT),
+              )
               .toList() ??
           [],
-      paging: json['paging'] != null ? MalPaging.fromJson(json['paging'] as Map<String, dynamic>) : null,
+      paging: json['paging'] != null
+          ? MalPaging.fromJson(json['paging'] as Map<String, dynamic>)
+          : null,
     );
   }
 }
@@ -79,7 +89,9 @@ class MalAnime {
           ? MalPicture.fromJson(json['main_picture'] as Map<String, dynamic>)
           : null,
       alternativeTitles: json['alternative_titles'] != null
-          ? MalAlternativeTitles.fromJson(json['alternative_titles'] as Map<String, dynamic>)
+          ? MalAlternativeTitles.fromJson(
+              json['alternative_titles'] as Map<String, dynamic>,
+            )
           : null,
       synopsis: json['synopsis'] as String?,
       mean: (json['mean'] as num?)?.toDouble(),
@@ -91,7 +103,9 @@ class MalAnime {
       numEpisodes: json['num_episodes'] as int?,
       averageEpisodeDuration: json['average_episode_duration'] as int?,
       startSeason: json['start_season'] != null
-          ? MalStartSeason.fromJson(json['start_season'] as Map<String, dynamic>)
+          ? MalStartSeason.fromJson(
+              json['start_season'] as Map<String, dynamic>,
+            )
           : null,
       pictures: (json['pictures'] as List<dynamic>?)
           ?.map((e) => MalPicture.fromJson(e as Map<String, dynamic>))
@@ -123,7 +137,9 @@ class MalAlternativeTitles {
 
   factory MalAlternativeTitles.fromJson(Map<String, dynamic> json) {
     return MalAlternativeTitles(
-      synonyms: (json['synonyms'] as List<dynamic>?)?.map((e) => e as String).toList(),
+      synonyms: (json['synonyms'] as List<dynamic>?)
+          ?.map((e) => e as String)
+          .toList(),
       en: json['en'] as String?,
       ja: json['ja'] as String?,
     );
@@ -137,10 +153,7 @@ class MalGenre {
   MalGenre({required this.id, required this.name});
 
   factory MalGenre.fromJson(Map<String, dynamic> json) {
-    return MalGenre(
-      id: json['id'] as int,
-      name: json['name'] as String,
-    );
+    return MalGenre(id: json['id'] as int, name: json['name'] as String);
   }
 }
 
@@ -209,7 +222,9 @@ class MalListEntry {
   factory MalListEntry.fromJson(Map<String, dynamic> json) {
     return MalListEntry(
       node: MalAnime.fromJson(json['node'] as Map<String, dynamic>),
-      listStatus: MalListStatus.fromJson(json['list_status'] as Map<String, dynamic>),
+      listStatus: MalListStatus.fromJson(
+        json['list_status'] as Map<String, dynamic>,
+      ),
     );
   }
 }
@@ -217,13 +232,19 @@ class MalListEntry {
 class MalListResponse {
   final List<MalListEntry> data;
   final MalPaging? paging;
-  
+
   MalListResponse({required this.data, this.paging});
-  
+
   factory MalListResponse.fromJson(Map<String, dynamic> json) {
     return MalListResponse(
-      data: (json['data'] as List<dynamic>?)?.map((e) => MalListEntry.fromJson(e as Map<String, dynamic>)).toList() ?? [],
-      paging: json['paging'] != null ? MalPaging.fromJson(json['paging'] as Map<String, dynamic>) : null,
+      data:
+          (json['data'] as List<dynamic>?)
+              ?.map((e) => MalListEntry.fromJson(e as Map<String, dynamic>))
+              .toList() ??
+          [],
+      paging: json['paging'] != null
+          ? MalPaging.fromJson(json['paging'] as Map<String, dynamic>)
+          : null,
     );
   }
 }

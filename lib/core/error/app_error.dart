@@ -6,6 +6,9 @@
 sealed class AppError {
   final String message;
   const AppError(this.message);
+
+  @override
+  String toString() => message;
 }
 
 /// Raised when a network request fails or cannot be attempted.

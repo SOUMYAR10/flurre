@@ -1,4 +1,5 @@
 import '../media.dart';
+import '../models/continue_watching_entry.dart';
 
 /// Architectural contract for the data that populates the Home screen.
 ///
@@ -27,7 +28,10 @@ abstract interface class HomeRepository {
 
   /// Returns titles the user is currently watching, with progress data
   /// available through the separate watch-history layer.
-  Future<List<Media>> getContinueWatching();
+  Future<List<ContinueWatchingEntry>> getContinueWatching({int limit = 30, int offset = 0});
+
+  /// Returns the complete watch history.
+  Future<List<ContinueWatchingEntry>> getHistory({int limit = 30, int offset = 0});
 
   /// Returns the user's saved watchlist titles.
   Future<List<Media>> getWatchlist();

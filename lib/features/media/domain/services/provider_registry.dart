@@ -95,10 +95,10 @@ class ProviderRegistry {
 
   /// Returns recommendation providers that declare [capability].
   List<RecommendationProvider> recommendationProvidersFor(
-          ProviderCapability capability) =>
-      _recommendationProviders.values
-          .where((p) => p.identity.capabilities.contains(capability))
-          .toList();
+    ProviderCapability capability,
+  ) => _recommendationProviders.values
+      .where((p) => p.identity.capabilities.contains(capability))
+      .toList();
 
   /// Returns account providers that declare [capability].
   List<AccountProvider> accountProvidersFor(ProviderCapability capability) =>
@@ -110,12 +110,12 @@ class ProviderRegistry {
 
   /// All registered [ProviderIdentity]s across every category.
   List<ProviderIdentity> get allIdentities => [
-        ..._metadataProviders.values.map((p) => p.identity),
-        ..._episodeProviders.values.map((p) => p.identity),
-        ..._recommendationProviders.values.map((p) => p.identity),
-        ..._sourceProviders.values.map((p) => p.identity),
-        ..._accountProviders.values.map((p) => p.identity),
-      ];
+    ..._metadataProviders.values.map((p) => p.identity),
+    ..._episodeProviders.values.map((p) => p.identity),
+    ..._recommendationProviders.values.map((p) => p.identity),
+    ..._sourceProviders.values.map((p) => p.identity),
+    ..._accountProviders.values.map((p) => p.identity),
+  ];
 
   /// Returns true when at least one provider of any type is registered.
   bool get hasProviders =>

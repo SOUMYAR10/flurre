@@ -7,11 +7,7 @@
 // ── Title ────────────────────────────────────────────────────────────────────
 
 class AnilistTitle {
-  const AnilistTitle({
-    this.romaji,
-    this.english,
-    this.native,
-  });
+  const AnilistTitle({this.romaji, this.english, this.native});
 
   final String? romaji;
   final String? english;
@@ -29,10 +25,7 @@ class AnilistTitle {
 // ── Cover Image ──────────────────────────────────────────────────────────────
 
 class AnilistCoverImage {
-  const AnilistCoverImage({
-    this.large,
-    this.extraLarge,
-  });
+  const AnilistCoverImage({this.large, this.extraLarge});
 
   final String? large;
   final String? extraLarge;
@@ -48,10 +41,7 @@ class AnilistCoverImage {
 // ── Airing Schedule Node ─────────────────────────────────────────────────────
 
 class AnilistAiringNode {
-  const AnilistAiringNode({
-    required this.episode,
-    required this.airingAt,
-  });
+  const AnilistAiringNode({required this.episode, required this.airingAt});
 
   /// 1-based episode number.
   final int episode;
@@ -147,12 +137,14 @@ class AnilistMedia {
     return AnilistMedia(
       id: json['id'] as int,
       title: AnilistTitle.fromJson(
-          (json['title'] as Map<String, dynamic>?) ?? {}),
+        (json['title'] as Map<String, dynamic>?) ?? {},
+      ),
       synonyms: rawSynonyms.whereType<String>().toList(),
       description: json['description'] as String?,
       coverImage: json['coverImage'] != null
           ? AnilistCoverImage.fromJson(
-              json['coverImage'] as Map<String, dynamic>)
+              json['coverImage'] as Map<String, dynamic>,
+            )
           : null,
       bannerImage: json['bannerImage'] as String?,
       genres: rawGenres.whereType<String>().toList(),
@@ -164,7 +156,8 @@ class AnilistMedia {
       duration: json['duration'] as int?,
       airingSchedule: json['airingSchedule'] != null
           ? AnilistAiringSchedule.fromJson(
-              json['airingSchedule'] as Map<String, dynamic>)
+              json['airingSchedule'] as Map<String, dynamic>,
+            )
           : null,
     );
   }

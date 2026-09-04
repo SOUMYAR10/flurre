@@ -24,14 +24,14 @@ class _FakeMetadataProvider implements MetadataProvider {
   _FakeMetadataProvider({
     required String id,
     required String name,
-    required     Set<ProviderCapability> caps,
+    required Set<ProviderCapability> caps,
     this.searchResults = const [],
     this.shouldFail = false,
-  })  : identity = ProviderIdentity(
-          providerId: id,
-          displayName: name,
-          capabilities: caps,
-        );
+  }) : identity = ProviderIdentity(
+         providerId: id,
+         displayName: name,
+         capabilities: caps,
+       );
 
   @override
   final ProviderIdentity identity;
@@ -53,13 +53,13 @@ class _FakeRecommendationProvider implements RecommendationProvider {
   _FakeRecommendationProvider({
     required String id,
     required String name,
-    required     Set<ProviderCapability> caps,
+    required Set<ProviderCapability> caps,
     this.trending = const [],
-  })  : identity = ProviderIdentity(
-          providerId: id,
-          displayName: name,
-          capabilities: caps,
-        );
+  }) : identity = ProviderIdentity(
+         providerId: id,
+         displayName: name,
+         capabilities: caps,
+       );
 
   @override
   final ProviderIdentity identity;
@@ -82,13 +82,13 @@ class _FakeAccountProvider implements AccountProvider {
   _FakeAccountProvider({
     required String id,
     required String name,
-    required     Set<ProviderCapability> caps,
+    required Set<ProviderCapability> caps,
     this.authenticated = false,
-  })  : identity = ProviderIdentity(
-          providerId: id,
-          displayName: name,
-          capabilities: caps,
-        );
+  }) : identity = ProviderIdentity(
+         providerId: id,
+         displayName: name,
+         capabilities: caps,
+       );
 
   @override
   final ProviderIdentity identity;
@@ -125,11 +125,11 @@ class _FakeAccountProvider implements AccountProvider {
 
 class _FakeEpisodeMetadataProvider implements EpisodeMetadataProvider {
   _FakeEpisodeMetadataProvider(String id)
-      : identity = ProviderIdentity(
-          providerId: id,
-          displayName: id,
-          capabilities: {ProviderCapability.episodes},
-        );
+    : identity = ProviderIdentity(
+        providerId: id,
+        displayName: id,
+        capabilities: {ProviderCapability.episodes},
+      );
 
   @override
   final ProviderIdentity identity;
@@ -138,26 +138,34 @@ class _FakeEpisodeMetadataProvider implements EpisodeMetadataProvider {
   Future<List<Episode>> getEpisodes(String providerMediaId) async => const [];
 
   @override
+  Future<List<Episode>> getEpisodesForSeason(String seasonId) async => const [];
+
+  @override
   Future<Episode?> getEpisode(
-          String providerMediaId, int episodeNumber) async =>
-      null;
+    String providerMediaId,
+    int episodeNumber,
+  ) async => null;
+
+  @override
+  Future<Episode?> getEpisodeById(String episodeId) async => null;
 }
 
 class _FakeSourceProvider implements SourceProvider {
   _FakeSourceProvider(String id)
-      : identity = ProviderIdentity(
-          providerId: id,
-          displayName: id,
-          capabilities: {ProviderCapability.sourceDiscovery},
-        );
+    : identity = ProviderIdentity(
+        providerId: id,
+        displayName: id,
+        capabilities: {ProviderCapability.sourceDiscovery},
+      );
 
   @override
   final ProviderIdentity identity;
 
   @override
   Future<List<PlaybackSource>> getSources(
-          String providerMediaId, int episodeNumber) async =>
-      const [];
+    String providerMediaId,
+    int episodeNumber,
+  ) async => const [];
 }
 
 // ── Helpers ────────────────────────────────────────────────────────────────
@@ -204,7 +212,8 @@ void main() {
     test('registers an episode provider', () {
       final registry = ProviderRegistry();
       registry.registerEpisodeMetadataProvider(
-          _FakeEpisodeMetadataProvider('ep1'));
+        _FakeEpisodeMetadataProvider('ep1'),
+      );
       expect(registry.episodeMetadataProviders, hasLength(1));
     });
 
@@ -241,9 +250,15 @@ void main() {
     test('re-registering the same ID replaces the previous entry', () {
       final registry = ProviderRegistry();
       final p1 = _FakeMetadataProvider(
-          id: 'p1', name: 'Old', caps: {ProviderCapability.search});
+        id: 'p1',
+        name: 'Old',
+        caps: {ProviderCapability.search},
+      );
       final p2 = _FakeMetadataProvider(
-          id: 'p1', name: 'New', caps: {ProviderCapability.search});
+        id: 'p1',
+        name: 'New',
+        caps: {ProviderCapability.search},
+      );
       registry
         ..registerMetadataProvider(p1)
         ..registerMetadataProvider(p2);
@@ -292,9 +307,11 @@ void main() {
       final registry = ProviderRegistry();
       registry
         ..registerMetadataProvider(
-            _FakeMetadataProvider(id: 'shared', name: 'S', caps: {}))
+          _FakeMetadataProvider(id: 'shared', name: 'S', caps: {}),
+        )
         ..registerEpisodeMetadataProvider(
-            _FakeEpisodeMetadataProvider('shared'));
+          _FakeEpisodeMetadataProvider('shared'),
+        );
 
       registry.unregisterProvider('shared');
 
@@ -315,14 +332,21 @@ void main() {
       final registry = _registryWith(
         metadata: [
           _FakeMetadataProvider(
-              id: 'a', name: 'A', caps: {ProviderCapability.search}),
+            id: 'a',
+            name: 'A',
+            caps: {ProviderCapability.search},
+          ),
           _FakeMetadataProvider(
-              id: 'b', name: 'B', caps: {ProviderCapability.metadata}),
+            id: 'b',
+            name: 'B',
+            caps: {ProviderCapability.metadata},
+          ),
         ],
       );
 
-      final searchCapable =
-          registry.metadataProvidersFor(ProviderCapability.search);
+      final searchCapable = registry.metadataProvidersFor(
+        ProviderCapability.search,
+      );
       expect(searchCapable, hasLength(1));
       expect(searchCapable.first.identity.providerId, 'a');
     });
@@ -331,16 +355,21 @@ void main() {
       final registry = _registryWith(
         recommendation: [
           _FakeRecommendationProvider(
-              id: 'r1',
-              name: 'R1',
-              caps: {ProviderCapability.recommendations}),
+            id: 'r1',
+            name: 'R1',
+            caps: {ProviderCapability.recommendations},
+          ),
           _FakeRecommendationProvider(
-              id: 'r2', name: 'R2', caps: {ProviderCapability.metadata}),
+            id: 'r2',
+            name: 'R2',
+            caps: {ProviderCapability.metadata},
+          ),
         ],
       );
 
-      final capable =
-          registry.recommendationProvidersFor(ProviderCapability.recommendations);
+      final capable = registry.recommendationProvidersFor(
+        ProviderCapability.recommendations,
+      );
       expect(capable, hasLength(1));
       expect(capable.first.identity.providerId, 'r1');
     });
@@ -349,24 +378,21 @@ void main() {
       final registry = _registryWith(
         account: [
           _FakeAccountProvider(
-              id: 'a1',
-              name: 'A1',
-              caps: {
-                ProviderCapability.account,
-                ProviderCapability.listRead
-              }),
+            id: 'a1',
+            name: 'A1',
+            caps: {ProviderCapability.account, ProviderCapability.listRead},
+          ),
           _FakeAccountProvider(
-              id: 'a2',
-              name: 'A2',
-              caps: {
-                ProviderCapability.account,
-                ProviderCapability.progressRead
-              }),
+            id: 'a2',
+            name: 'A2',
+            caps: {ProviderCapability.account, ProviderCapability.progressRead},
+          ),
         ],
       );
 
-      final listReaders =
-          registry.accountProvidersFor(ProviderCapability.listRead);
+      final listReaders = registry.accountProvidersFor(
+        ProviderCapability.listRead,
+      );
       expect(listReaders, hasLength(1));
       expect(listReaders.first.identity.providerId, 'a1');
     });
@@ -375,13 +401,13 @@ void main() {
       final registry = _registryWith(
         metadata: [
           _FakeMetadataProvider(
-              id: 'a', name: 'A', caps: {ProviderCapability.metadata}),
+            id: 'a',
+            name: 'A',
+            caps: {ProviderCapability.metadata},
+          ),
         ],
       );
-      expect(
-        registry.metadataProvidersFor(ProviderCapability.search),
-        isEmpty,
-      );
+      expect(registry.metadataProvidersFor(ProviderCapability.search), isEmpty);
     });
   });
 
@@ -389,15 +415,16 @@ void main() {
 
   group('ProviderPreference', () {
     test(
-        'orderedProviderIds lists primary first then secondary then fallback',
-        () {
-      const pref = ProviderPreference(
-        primaryProviderId: 'a',
-        secondaryProviderIds: ['b', 'c'],
-        fallbackProviderIds: ['d'],
-      );
-      expect(pref.orderedProviderIds, ['a', 'b', 'c', 'd']);
-    });
+      'orderedProviderIds lists primary first then secondary then fallback',
+      () {
+        const pref = ProviderPreference(
+          primaryProviderId: 'a',
+          secondaryProviderIds: ['b', 'c'],
+          fallbackProviderIds: ['d'],
+        );
+        expect(pref.orderedProviderIds, ['a', 'b', 'c', 'd']);
+      },
+    );
 
     test('equality holds when all fields match', () {
       const p1 = ProviderPreference(
@@ -472,35 +499,37 @@ void main() {
       expect(result.failures, isEmpty);
     });
 
-    test('isolates a failing provider — other providers still succeed',
-        () async {
-      final registry = _registryWith(
-        metadata: [
-          _FakeMetadataProvider(
-            id: 'good',
-            name: 'Good',
-            caps: {ProviderCapability.search},
-            searchResults: [_media('m1', 'Works')],
-          ),
-          _FakeMetadataProvider(
-            id: 'bad',
-            name: 'Bad',
-            caps: {ProviderCapability.search},
-            shouldFail: true,
-          ),
-        ],
-      );
-      final orchestrator = MetadataSearchOrchestrator(registry: registry);
-      final result = await orchestrator.search('query');
+    test(
+      'isolates a failing provider — other providers still succeed',
+      () async {
+        final registry = _registryWith(
+          metadata: [
+            _FakeMetadataProvider(
+              id: 'good',
+              name: 'Good',
+              caps: {ProviderCapability.search},
+              searchResults: [_media('m1', 'Works')],
+            ),
+            _FakeMetadataProvider(
+              id: 'bad',
+              name: 'Bad',
+              caps: {ProviderCapability.search},
+              shouldFail: true,
+            ),
+          ],
+        );
+        final orchestrator = MetadataSearchOrchestrator(registry: registry);
+        final result = await orchestrator.search('query');
 
-      expect(result.hasResults, isTrue);
-      expect(result.isPartial, isTrue);
-      expect(result.providerResults, hasLength(1));
-      expect(result.providerResults.first.provider.providerId, 'good');
-      expect(result.failures, hasLength(1));
-      expect(result.failures.first.provider.providerId, 'bad');
-      expect(result.failures.first.error, isA<NetworkError>());
-    });
+        expect(result.hasResults, isTrue);
+        expect(result.isPartial, isTrue);
+        expect(result.providerResults, hasLength(1));
+        expect(result.providerResults.first.provider.providerId, 'good');
+        expect(result.failures, hasLength(1));
+        expect(result.failures.first.provider.providerId, 'bad');
+        expect(result.failures.first.error, isA<NetworkError>());
+      },
+    );
 
     test('excludes providers without search capability', () async {
       final registry = _registryWith(
@@ -542,8 +571,10 @@ void main() {
         secondaryProviderIds: ['low'],
       );
 
-      final orchestrator =
-          MetadataSearchOrchestrator(registry: registry, preference: pref);
+      final orchestrator = MetadataSearchOrchestrator(
+        registry: registry,
+        preference: pref,
+      );
       final result = await orchestrator.search('query');
 
       // Both providers ran; order may vary (parallel execution),
@@ -554,23 +585,27 @@ void main() {
     test('searchWithProvider returns null for unknown provider', () async {
       final registry = ProviderRegistry();
       final orchestrator = MetadataSearchOrchestrator(registry: registry);
-      final result =
-          await orchestrator.searchWithProvider('unknown', 'query');
+      final result = await orchestrator.searchWithProvider('unknown', 'query');
       expect(result, isNull);
     });
 
-    test('searchWithProvider returns null when provider lacks search cap',
-        () async {
-      final registry = _registryWith(
-        metadata: [
-          _FakeMetadataProvider(
-              id: 'p1', name: 'P1', caps: {ProviderCapability.metadata}),
-        ],
-      );
-      final orchestrator = MetadataSearchOrchestrator(registry: registry);
-      final result = await orchestrator.searchWithProvider('p1', 'query');
-      expect(result, isNull);
-    });
+    test(
+      'searchWithProvider returns null when provider lacks search cap',
+      () async {
+        final registry = _registryWith(
+          metadata: [
+            _FakeMetadataProvider(
+              id: 'p1',
+              name: 'P1',
+              caps: {ProviderCapability.metadata},
+            ),
+          ],
+        );
+        final orchestrator = MetadataSearchOrchestrator(registry: registry);
+        final result = await orchestrator.searchWithProvider('p1', 'query');
+        expect(result, isNull);
+      },
+    );
   });
 
   // ── AccountProvider — capability detection ────────────────────────────────
@@ -587,8 +622,9 @@ void main() {
         isTrue,
       );
       expect(
-        provider.identity.capabilities
-            .contains(ProviderCapability.progressWrite),
+        provider.identity.capabilities.contains(
+          ProviderCapability.progressWrite,
+        ),
         isFalse,
       );
     });
@@ -645,17 +681,19 @@ void main() {
       expect(user!.providerId, 'acc1');
     });
 
-    test('unauthenticated account provider returns null for currentUser',
-        () async {
-      final provider = _FakeAccountProvider(
-        id: 'acc1',
-        name: 'Acc1',
-        caps: {ProviderCapability.account},
-        authenticated: false,
-      );
-      expect(provider.isAuthenticated, isFalse);
-      expect(await provider.currentUser, isNull);
-    });
+    test(
+      'unauthenticated account provider returns null for currentUser',
+      () async {
+        final provider = _FakeAccountProvider(
+          id: 'acc1',
+          name: 'Acc1',
+          caps: {ProviderCapability.account},
+          authenticated: false,
+        );
+        expect(provider.isAuthenticated, isFalse);
+        expect(await provider.currentUser, isNull);
+      },
+    );
   });
 
   // ── RecommendationProvider — selection ────────────────────────────────────
@@ -665,18 +703,21 @@ void main() {
       final registry = _registryWith(
         recommendation: [
           _FakeRecommendationProvider(
-              id: 'r1',
-              name: 'R1',
-              caps: {ProviderCapability.recommendations}),
+            id: 'r1',
+            name: 'R1',
+            caps: {ProviderCapability.recommendations},
+          ),
           _FakeRecommendationProvider(
-              id: 'r2',
-              name: 'R2',
-              caps: {ProviderCapability.metadata}),
+            id: 'r2',
+            name: 'R2',
+            caps: {ProviderCapability.metadata},
+          ),
         ],
       );
 
-      final capable =
-          registry.recommendationProvidersFor(ProviderCapability.recommendations);
+      final capable = registry.recommendationProvidersFor(
+        ProviderCapability.recommendations,
+      );
       expect(capable, hasLength(1));
       expect(capable.first.identity.providerId, 'r1');
     });
@@ -698,13 +739,18 @@ void main() {
 
   group('AggregatedSearchResult', () {
     test('hasResults is false when all providers returned empty lists', () {
-      final result = AggregatedSearchResult(providerResults: [
-        ProviderSearchResult(
-          provider: const ProviderIdentity(
-              providerId: 'p', displayName: 'P', capabilities: {}),
-          results: const [],
-        ),
-      ]);
+      final result = AggregatedSearchResult(
+        providerResults: [
+          ProviderSearchResult(
+            provider: const ProviderIdentity(
+              providerId: 'p',
+              displayName: 'P',
+              capabilities: {},
+            ),
+            results: const [],
+          ),
+        ],
+      );
       expect(result.hasResults, isFalse);
     });
 
@@ -713,14 +759,20 @@ void main() {
         providerResults: [
           ProviderSearchResult(
             provider: const ProviderIdentity(
-                providerId: 'p', displayName: 'P', capabilities: {}),
+              providerId: 'p',
+              displayName: 'P',
+              capabilities: {},
+            ),
             results: [_media('m1', 'X')],
           ),
         ],
         failures: [
           ProviderFailure(
             provider: const ProviderIdentity(
-                providerId: 'q', displayName: 'Q', capabilities: {}),
+              providerId: 'q',
+              displayName: 'Q',
+              capabilities: {},
+            ),
             error: const NetworkError(),
           ),
         ],

@@ -29,14 +29,17 @@ void main() {
 
       expect(media.id, 'tenrai:1');
       expect(media.title, 'Title');
-      expect(media.alternateTitles, containsAll(['Title EN', 'Title JP', 'Alt']));
+      expect(
+        media.alternateTitles,
+        containsAll(['Title EN', 'Title JP', 'Alt']),
+      );
       expect(media.description, 'Desc');
       expect(media.status, MediaStatus.ongoing);
       expect(media.totalEpisodeCount, 12);
       expect(media.genres, ['Action']);
       expect(media.rating?.value, 8.5);
       expect(media.rating?.normalizedValue, 0.85);
-      
+
       expect(media.artworks.length, 2);
       expect(media.artworks.first.source, 'url1');
       expect(media.artworks.first.type, ArtworkType.poster);
@@ -49,7 +52,9 @@ void main() {
         titleJapanese: 'Eppu 2',
         aired: '2023-10-01T00:00:00+00:00',
         synopsis: 'Ep Desc',
-        images: TenraiEpisodeImages(jpg: TenraiEpisodeImageUrls(imageUrl: 'thumb_url')),
+        images: TenraiEpisodeImages(
+          jpg: TenraiEpisodeImageUrls(imageUrl: 'thumb_url'),
+        ),
       );
 
       final ep = TenraiMapper.toEpisode(dto, 1);

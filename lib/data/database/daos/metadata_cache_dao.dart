@@ -19,13 +19,12 @@ class MetadataCacheDao extends DatabaseAccessor<AppDatabase>
     required String entityId,
     required String providerId,
   }) {
-    return (select(metadataCacheEntriesTable)
-          ..where(
-            (t) =>
-                t.entityType.equals(entityType) &
-                t.entityId.equals(entityId) &
-                t.providerId.equals(providerId),
-          ))
+    return (select(metadataCacheEntriesTable)..where(
+          (t) =>
+              t.entityType.equals(entityType) &
+              t.entityId.equals(entityId) &
+              t.providerId.equals(providerId),
+        ))
         .getSingleOrNull();
   }
 
@@ -33,12 +32,9 @@ class MetadataCacheDao extends DatabaseAccessor<AppDatabase>
     required String entityType,
     required String entityId,
   }) {
-    return (select(metadataCacheEntriesTable)
-          ..where(
-            (t) =>
-                t.entityType.equals(entityType) &
-                t.entityId.equals(entityId),
-          ))
+    return (select(metadataCacheEntriesTable)..where(
+          (t) => t.entityType.equals(entityType) & t.entityId.equals(entityId),
+        ))
         .get();
   }
 
@@ -51,13 +47,12 @@ class MetadataCacheDao extends DatabaseAccessor<AppDatabase>
     required String entityId,
     required String providerId,
   }) {
-    return (delete(metadataCacheEntriesTable)
-          ..where(
-            (t) =>
-                t.entityType.equals(entityType) &
-                t.entityId.equals(entityId) &
-                t.providerId.equals(providerId),
-          ))
+    return (delete(metadataCacheEntriesTable)..where(
+          (t) =>
+              t.entityType.equals(entityType) &
+              t.entityId.equals(entityId) &
+              t.providerId.equals(providerId),
+        ))
         .go();
   }
 
@@ -65,12 +60,9 @@ class MetadataCacheDao extends DatabaseAccessor<AppDatabase>
     required String entityType,
     required String entityId,
   }) {
-    return (delete(metadataCacheEntriesTable)
-          ..where(
-            (t) =>
-                t.entityType.equals(entityType) &
-                t.entityId.equals(entityId),
-          ))
+    return (delete(metadataCacheEntriesTable)..where(
+          (t) => t.entityType.equals(entityType) & t.entityId.equals(entityId),
+        ))
         .go();
   }
 }

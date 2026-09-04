@@ -25,9 +25,14 @@ class DefaultAccountSyncService implements AccountSyncService {
       if (progress.providerId == provider.identity.providerId) {
         try {
           // Optimization: check existing progress to prevent duplicate writes
-          if (provider.identity.capabilities.contains(ProviderCapability.progressRead)) {
-            final currentProgress = await provider.readProgress(progress.providerMediaId);
-            if (currentProgress != null && currentProgress.episodesWatched == progress.episodesWatched) {
+          if (provider.identity.capabilities.contains(
+            ProviderCapability.progressRead,
+          )) {
+            final currentProgress = await provider.readProgress(
+              progress.providerMediaId,
+            );
+            if (currentProgress != null &&
+                currentProgress.episodesWatched == progress.episodesWatched) {
               if (currentProgress.score == progress.score) {
                 // Ignore identical progress
                 continue;

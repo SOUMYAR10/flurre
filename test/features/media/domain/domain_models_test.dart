@@ -27,9 +27,9 @@ final class _StubIdentityProvider implements ProviderIdentity {
 
   @override
   Set<ProviderCapability> get capabilities => const {
-        ProviderCapability.search,
-        ProviderCapability.metadata,
-      };
+    ProviderCapability.search,
+    ProviderCapability.metadata,
+  };
 }
 
 void main() {
@@ -116,10 +116,7 @@ void main() {
     });
 
     test('can be stored in a Set for capability checks', () {
-      const caps = {
-        ProviderCapability.search,
-        ProviderCapability.metadata,
-      };
+      const caps = {ProviderCapability.search, ProviderCapability.metadata};
       expect(caps.contains(ProviderCapability.search), isTrue);
       expect(caps.contains(ProviderCapability.episodes), isFalse);
     });
@@ -231,11 +228,7 @@ void main() {
 
   group('Episode', () {
     test('constructs without playback URL (no such field exists)', () {
-      const episode = Episode(
-        id: 'ep1',
-        mediaId: 'm1',
-        episodeNumber: 1,
-      );
+      const episode = Episode(id: 'ep1', mediaId: 'm1', episodeNumber: 1);
       expect(episode.id, 'ep1');
       expect(episode.episodeNumber, 1);
       // Confirm no playback URL — Episode carries only metadata.
@@ -248,11 +241,7 @@ void main() {
         episodeNumber: 1,
         seasonId: 's1',
       );
-      const withoutSeason = Episode(
-        id: 'ep2',
-        mediaId: 'm1',
-        episodeNumber: 2,
-      );
+      const withoutSeason = Episode(id: 'ep2', mediaId: 'm1', episodeNumber: 2);
       expect(withSeason.seasonId, 's1');
       expect(withoutSeason.seasonId, isNull);
     });
@@ -396,10 +385,7 @@ void main() {
       );
       expect(
         source.capabilities,
-        containsAll([
-          ProviderCapability.metadata,
-          ProviderCapability.episodes,
-        ]),
+        containsAll([ProviderCapability.metadata, ProviderCapability.episodes]),
       );
     });
   });
@@ -462,10 +448,13 @@ void main() {
       expect(r.scale, 10.0);
     });
 
-    test('normalized computes from value/scale when normalizedValue is absent', () {
-      const r = RatingInfo(value: 85, scale: 100);
-      expect(r.normalized, closeTo(8.5, 0.001));
-    });
+    test(
+      'normalized computes from value/scale when normalizedValue is absent',
+      () {
+        const r = RatingInfo(value: 85, scale: 100);
+        expect(r.normalized, closeTo(8.5, 0.001));
+      },
+    );
 
     test('normalized returns explicit normalizedValue when provided', () {
       const r = RatingInfo(value: 85, scale: 100, normalizedValue: 8.7);
@@ -519,7 +508,10 @@ void main() {
     test('capabilities Set supports membership checks', () {
       const provider = _StubIdentityProvider();
       expect(provider.capabilities.contains(ProviderCapability.search), isTrue);
-      expect(provider.capabilities.contains(ProviderCapability.metadata), isTrue);
+      expect(
+        provider.capabilities.contains(ProviderCapability.metadata),
+        isTrue,
+      );
       expect(
         provider.capabilities.contains(ProviderCapability.sourceDiscovery),
         isFalse,

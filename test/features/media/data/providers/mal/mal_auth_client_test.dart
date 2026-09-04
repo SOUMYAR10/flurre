@@ -13,15 +13,13 @@ import 'package:flutter_web_auth_2/flutter_web_auth_2.dart';
 /// A controllable fake [OAuthClient] that captures the URL passed to it
 /// and returns a pre-configured callback URL.
 class FakeOAuthClient implements OAuthClient {
-  FakeOAuthClient({
-    OAuthCallbackConfig? config,
-    this.callbackUrl,
-    this.error,
-  })  : _config = config ??
-            const OAuthCallbackConfig(
-              redirectUri: 'flurre://mal-callback',
-              callbackUrlScheme: 'flurre',
-            );
+  FakeOAuthClient({OAuthCallbackConfig? config, this.callbackUrl, this.error})
+    : _config =
+          config ??
+          const OAuthCallbackConfig(
+            redirectUri: 'flurre://mal-callback',
+            callbackUrlScheme: 'flurre',
+          );
 
   final OAuthCallbackConfig _config;
   final String? callbackUrl;
@@ -121,19 +119,22 @@ void main() {
       expect(cfg.callbackUrlScheme, 'flurre');
     });
 
-    test('Windows callbackConfig uses localhost loopback flow via system browser', () {
-      // The Windows config produced by FlutterWebAuthClient should:
-      //  - use a localhost redirectUri because MAL requires an exact match
-      //  - use useWebview:false (system browser + local server)
-      const cfg = OAuthCallbackConfig(
-        redirectUri: 'http://localhost:43221/callback',
-        callbackUrlScheme: 'http://localhost:43221',
-        options: FlutterWebAuth2Options(useWebview: false),
-      );
-      expect(cfg.redirectUri, 'http://localhost:43221/callback');
-      expect(cfg.callbackUrlScheme, 'http://localhost:43221');
-      expect(cfg.options.useWebview, isFalse);
-    });
+    test(
+      'Windows callbackConfig uses localhost loopback flow via system browser',
+      () {
+        // The Windows config produced by FlutterWebAuthClient should:
+        //  - use a localhost redirectUri because MAL requires an exact match
+        //  - use useWebview:false (system browser + local server)
+        const cfg = OAuthCallbackConfig(
+          redirectUri: 'http://localhost:43221/callback',
+          callbackUrlScheme: 'http://localhost:43221',
+          options: FlutterWebAuth2Options(useWebview: false),
+        );
+        expect(cfg.redirectUri, 'http://localhost:43221/callback');
+        expect(cfg.callbackUrlScheme, 'http://localhost:43221');
+        expect(cfg.options.useWebview, isFalse);
+      },
+    );
   });
 
   // ── Initial state ─────────────────────────────────────────────────────────
@@ -167,10 +168,7 @@ void main() {
     test('contains correct OAuth parameters', () async {
       final oauth = FakeOAuthClient();
       final dio = FakeDio()
-        ..responseData = {
-          'access_token': 'a',
-          'refresh_token': 'r',
-        };
+        ..responseData = {'access_token': 'a', 'refresh_token': 'r'};
       final client = _makeClient(oauth: oauth, dio: dio);
 
       await client.login();
@@ -188,23 +186,23 @@ void main() {
       expect(uri.queryParameters['state']!.length, greaterThan(8));
     });
 
-    test('code_challenge is 128 characters from the allowed alphabet', () async {
-      final oauth = FakeOAuthClient();
-      final dio = FakeDio()
-        ..responseData = {'access_token': 'a', 'refresh_token': 'r'};
-      final client = _makeClient(oauth: oauth, dio: dio);
+    test(
+      'code_challenge is 128 characters from the allowed alphabet',
+      () async {
+        final oauth = FakeOAuthClient();
+        final dio = FakeDio()
+          ..responseData = {'access_token': 'a', 'refresh_token': 'r'};
+        final client = _makeClient(oauth: oauth, dio: dio);
 
-      await client.login();
+        await client.login();
 
-      final uri = Uri.parse(oauth.capturedUrl!);
-      final challenge = uri.queryParameters['code_challenge']!;
-      expect(challenge.length, 128);
-      // Must contain only PKCE-safe characters.
-      expect(
-        RegExp(r'^[a-zA-Z0-9\-._~]+$').hasMatch(challenge),
-        isTrue,
-      );
-    });
+        final uri = Uri.parse(oauth.capturedUrl!);
+        final challenge = uri.queryParameters['code_challenge']!;
+        expect(challenge.length, 128);
+        // Must contain only PKCE-safe characters.
+        expect(RegExp(r'^[a-zA-Z0-9\-._~]+$').hasMatch(challenge), isTrue);
+      },
+    );
 
     test('state is unique across calls', () async {
       final states = <String>{};
@@ -325,7 +323,6 @@ void main() {
 
   group('Error callbacks', () {
     test('throws on error=access_denied callback', () async {
-
       // Override state check by providing matching state — but we can't
       // control the generated state here. Use a known-state workaround via
       // the error path: the error is checked before the state in the real code?
@@ -368,10 +365,7 @@ void main() {
       final oauth = _ReflectiveMalformedOAuthClient();
       final client = _makeClient(oauth: oauth);
 
-      await expectLater(
-        client.login(),
-        throwsA(isA<Exception>()),
-      );
+      await expectLater(client.login(), throwsA(isA<Exception>()));
     });
   });
 
@@ -384,10 +378,7 @@ void main() {
       );
       final client = _makeClient(oauth: oauth);
 
-      await expectLater(
-        client.login(),
-        throwsA(isA<PlatformException>()),
-      );
+      await expectLater(client.login(), throwsA(isA<PlatformException>()));
       expect(client.isAuthenticated, isFalse);
     });
   });
@@ -421,10 +412,7 @@ void main() {
     test('clears cached token and storage on logout', () async {
       final storage = FakeSecureStorage();
       final dio = FakeDio()
-        ..responseData = {
-          'access_token': 'tok',
-          'refresh_token': 'ref',
-        };
+        ..responseData = {'access_token': 'tok', 'refresh_token': 'ref'};
       final client = _makeClient(storage: storage, dio: dio);
       await client.login();
       expect(client.isAuthenticated, isTrue);
@@ -460,43 +448,54 @@ void main() {
       expect(await storage.read('mal_refresh_token'), 'new_refresh');
     });
 
-    test('returns false and clears tokens when no refresh_token stored', () async {
-      final storage = FakeSecureStorage();
-      final client = _makeClient(storage: storage);
+    test(
+      'returns false and clears tokens when no refresh_token stored',
+      () async {
+        final storage = FakeSecureStorage();
+        final client = _makeClient(storage: storage);
 
-      final result = await client.refresh();
+        final result = await client.refresh();
 
-      expect(result, isFalse);
-      expect(client.isAuthenticated, isFalse);
-    });
+        expect(result, isFalse);
+        expect(client.isAuthenticated, isFalse);
+      },
+    );
 
-    test('returns false and clears tokens on HTTP 401 during refresh', () async {
-      final storage = FakeSecureStorage();
-      await storage.write('mal_access_token', 'old_access');
-      await storage.write('mal_refresh_token', 'old_refresh');
-      await (FakeDio()
-            ..responseData = {'access_token': 'old_access'}
-            ..statusCode = 200)
-          .post<Map<String, dynamic>>('/dummy'); // prewarm — not needed; handled below
+    test(
+      'returns false and clears tokens on HTTP 401 during refresh',
+      () async {
+        final storage = FakeSecureStorage();
+        await storage.write('mal_access_token', 'old_access');
+        await storage.write('mal_refresh_token', 'old_refresh');
+        await (FakeDio()
+              ..responseData = {'access_token': 'old_access'}
+              ..statusCode = 200)
+            .post<Map<String, dynamic>>(
+              '/dummy',
+            ); // prewarm — not needed; handled below
 
-      final dio = FakeDio()
-        ..statusCode = 401
-        ..responseData = {};
-      final client = _makeClient(storage: storage, dio: dio);
-      await client.init();
+        final dio = FakeDio()
+          ..statusCode = 401
+          ..responseData = {};
+        final client = _makeClient(storage: storage, dio: dio);
+        await client.init();
 
-      final result = await client.refresh();
+        final result = await client.refresh();
 
-      expect(result, isFalse);
-      expect(client.isAuthenticated, isFalse);
-      expect(await storage.read('mal_access_token'), isNull);
-    });
+        expect(result, isFalse);
+        expect(client.isAuthenticated, isFalse);
+        expect(await storage.read('mal_access_token'), isNull);
+      },
+    );
 
     test('concurrent refresh calls share a single in-flight request', () async {
       final storage = FakeSecureStorage();
       await storage.write('mal_refresh_token', 'ref');
       final dio = FakeDio()
-        ..responseData = {'access_token': 'new_tok', 'refresh_token': 'new_ref'};
+        ..responseData = {
+          'access_token': 'new_tok',
+          'refresh_token': 'new_ref',
+        };
       final client = _makeClient(storage: storage, dio: dio);
 
       // Fire two refreshes simultaneously.
@@ -546,9 +545,9 @@ class _ReflectiveErrorOAuthClient implements OAuthClient {
 
   @override
   OAuthCallbackConfig get callbackConfig => const OAuthCallbackConfig(
-        redirectUri: 'flurre://mal-callback',
-        callbackUrlScheme: 'flurre',
-      );
+    redirectUri: 'flurre://mal-callback',
+    callbackUrlScheme: 'flurre',
+  );
 
   @override
   Future<String> authenticate({required String url}) async {
@@ -564,9 +563,9 @@ class _ReflectiveErrorOAuthClient implements OAuthClient {
 class _ReflectiveNoCodeOAuthClient implements OAuthClient {
   @override
   OAuthCallbackConfig get callbackConfig => const OAuthCallbackConfig(
-        redirectUri: 'flurre://mal-callback',
-        callbackUrlScheme: 'flurre',
-      );
+    redirectUri: 'flurre://mal-callback',
+    callbackUrlScheme: 'flurre',
+  );
 
   @override
   Future<String> authenticate({required String url}) async {
@@ -579,9 +578,9 @@ class _ReflectiveNoCodeOAuthClient implements OAuthClient {
 class _ReflectiveMalformedOAuthClient implements OAuthClient {
   @override
   OAuthCallbackConfig get callbackConfig => const OAuthCallbackConfig(
-        redirectUri: 'flurre://mal-callback',
-        callbackUrlScheme: 'flurre',
-      );
+    redirectUri: 'flurre://mal-callback',
+    callbackUrlScheme: 'flurre',
+  );
 
   @override
   Future<String> authenticate({required String url}) async {

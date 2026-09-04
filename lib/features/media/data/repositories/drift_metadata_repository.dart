@@ -69,39 +69,108 @@ class DriftMetadataRepository implements MetadataRepository {
   // ── Media lookup (cached read path) ───────────────────────────────────────
 
   @override
-  Future<Media?> getMedia(String providerId, String providerMediaId) async {
+  Future<Media?> getMedia(String providerId, String providerMediaId, {bool allowRefresh = true}) async {
+    final internalId = internalIdOf(providerId, providerMediaId);
     final provider = registry.getMetadataProvider(providerId);
-    if (provider == null) return null;
+    if (provider == null) {
+      // e.g. crunchyroll watchlist - no metadata provider, serve cached title
+      return _readCachedMedia(internalId);
+    }
 
-    final existingId = await _guardDb(() => mediaDao.getCanonicalId(providerId, providerMediaId));
-    final internalId = existingId ?? internalIdOf(providerId, providerMediaId);
+    final existingId = await _guardDb(
+      () => mediaDao.getCanonicalId(providerId, providerMediaId),
+    );
+    final resolvedId = existingId ?? internalId;
 
-    final entry = await _guardDb(() => metadataCacheDao.getCacheEntry(
-          entityType: 'media',
-          entityId: internalId,
-          providerId: providerId,
-        ));
+    final entry = await _guardDb(
+      () => metadataCacheDao.getCacheEntry(
+        entityType: 'media',
+        entityId: resolvedId,
+        providerId: providerId,
+      ),
+    );
     final state = policy.classify(entry?.cachedAt);
 
+    String fetchProviderId = resolvedId.split(':').first;
+    String fetchProviderMediaId = resolvedId.split(':').sublist(1).join(':');
+
+    // Prefer Crunchyroll if it exists in the canonical cluster
+    const pref = ProviderPreference(
+      primaryProviderId: 'crunchyroll',
+      secondaryProviderIds: ['anidb', 'anilist'],
+    );
+    final knownProviderIds = await _guardDb(
+      () => mediaDao.getProviderIdsForEntity(
+        entityType: 'media',
+        entityId: resolvedId,
+      ),
+    );
+    if (knownProviderIds.isNotEmpty) {
+      final sorted = List.of(knownProviderIds)..sort((a, b) {
+        final scoreA = a.provider == pref.primaryProviderId ? 0 
+                     : pref.secondaryProviderIds.contains(a.provider) ? pref.secondaryProviderIds.indexOf(a.provider) + 1 
+                     : 999;
+        final scoreB = b.provider == pref.primaryProviderId ? 0 
+                     : pref.secondaryProviderIds.contains(b.provider) ? pref.secondaryProviderIds.indexOf(b.provider) + 1 
+                     : 999;
+        return scoreA.compareTo(scoreB);
+      });
+      fetchProviderId = sorted.first.provider;
+      fetchProviderMediaId = sorted.first.providerSpecificId;
+    }
+
+    final actualProvider = registry.getMetadataProvider(fetchProviderId) ?? provider;
+    final targetId = '$fetchProviderId:$fetchProviderMediaId';
+
     if (state == CacheState.stale) {
+      if (!allowRefresh) {
+        final cached = await _readCachedMedia(targetId);
+        if (cached != null) return cached;
+      }
       try {
-        return await _fetchAndPersist(provider, providerMediaId);
+        return await _fetchAndPersist(actualProvider, fetchProviderMediaId);
       } on AppError {
-        // Refresh failed — serve stale cached data when we have it.
-        final cached = await _readCachedMedia(internalId);
+        // Refresh failed - serve stale cached data when we have it.
+        final cached = await _readCachedMedia(targetId);
         if (cached != null) return cached;
         rethrow;
       }
     }
 
     if (state == CacheState.fresh) {
-      final cached = await _readCachedMedia(internalId);
+      final cached = await _readCachedMedia(targetId);
       // A cache entry without its media row is an inconsistent state;
       // treat it as missing and fetch.
-      if (cached != null) return cached;
+      if (cached != null) {
+        // Treat media without a description as a placeholder needing a refresh,
+        // because initial imports (like CR) only fetch the title and poster.
+        // Also force refresh if the provider supports episodes but seasons are missing.
+        final hasEpisodesCapability = actualProvider.identity.capabilities.contains(ProviderCapability.episodes);
+        final isPlaceholder = cached.description == null || 
+                              cached.description!.isEmpty || 
+                              (hasEpisodesCapability && cached.seasons.isEmpty);
+        if (!isPlaceholder) return cached;
+        if (!allowRefresh) return cached;
+        try {
+          final refreshed = await _fetchAndPersist(actualProvider, fetchProviderMediaId);
+          if (refreshed != null) return refreshed;
+        } catch (_) {
+          // If refresh fails, fallback to placeholder
+          return cached;
+        }
+      }
     }
 
-    return _fetchAndPersist(provider, providerMediaId);
+    if (!allowRefresh) {
+      final cached = await _readCachedMedia(targetId);
+      if (cached != null) return cached;
+      // If we couldn't find the preferred targetId, fallback to the original resolvedId
+      final fallbackCached = await _readCachedMedia(resolvedId);
+      if (fallbackCached != null) return fallbackCached;
+      return null;
+    }
+
+    return _fetchAndPersist(actualProvider, fetchProviderMediaId);
   }
 
   // ── Resolution ────────────────────────────────────────────────────────────
@@ -271,6 +340,96 @@ class DriftMetadataRepository implements MetadataRepository {
           artworks: artworkRows,
           seasons: seasons,
         ));
+  }
+
+
+  @override
+  Future<void> invalidateCache(String providerId, String providerMediaId) async {
+    final internalId = internalIdOf(providerId, providerMediaId);
+    final existingId = await _guardDb(
+      () => mediaDao.getCanonicalId(providerId, providerMediaId),
+    );
+    final resolvedId = existingId ?? internalId;
+
+    await _guardDb(() async {
+      await metadataCacheDao.deleteCacheEntriesForEntity(
+        entityType: 'media', 
+        entityId: resolvedId,
+      );
+    });
+  }
+
+  @override
+  Future<List<Episode>> getEpisodes(String providerId, String providerMediaId) async {
+    final provider = registry.getEpisodeMetadataProvider(providerId);
+    if (provider != null) {
+      try {
+        final live = await provider.getEpisodes(providerMediaId);
+        if (live.isNotEmpty) return live;
+      } catch (_) {}
+    }
+    // Fallback to cached
+    try {
+      final internalId = internalIdOf(providerId, providerMediaId);
+      final canonical = await _guardDb(() => mediaDao.getCanonicalId(providerId, providerMediaId));
+      final lookupId = canonical ?? internalId;
+      final rows = await _guardDb(() => seasonDao.getEpisodesForMedia(lookupId));
+      if (rows.isNotEmpty) {
+        final episodes = <Episode>[];
+        for (final row in rows) {
+          final pids = await _guardDb(() => mediaDao.getProviderIdsForEntity(entityType: 'episode', entityId: row.id));
+          episodes.add(EpisodeMapper.toDomain(data: row, providerIds: pids));
+        }
+        if (episodes.isNotEmpty) return episodes;
+      }
+    } catch (_) {}
+    return const [];
+  }
+
+  @override
+  Future<List<Episode>> getEpisodesForSeason(String providerId, String seasonId) async {
+    final provider = registry.getEpisodeMetadataProvider(providerId);
+    if (provider != null) {
+      try {
+        final live = await provider.getEpisodesForSeason(seasonId);
+        if (live.isNotEmpty) return live;
+      } catch (_) {}
+    }
+    // Fallback to cached
+    try {
+      final internalSeasonId = '$providerId:$seasonId';
+      final rows = await _guardDb(() => seasonDao.getEpisodesForSeason(internalSeasonId));
+      if (rows.isNotEmpty) {
+        final episodes = <Episode>[];
+        for (final row in rows) {
+          final pids = await _guardDb(() => mediaDao.getProviderIdsForEntity(entityType: 'episode', entityId: row.id));
+          episodes.add(EpisodeMapper.toDomain(data: row, providerIds: pids));
+        }
+        if (episodes.isNotEmpty) return episodes;
+      }
+    } catch (_) {}
+    return const [];
+  }
+
+  @override
+  Future<Episode?> getEpisodeById(String providerId, String episodeId) async {
+    final provider = registry.getEpisodeMetadataProvider(providerId);
+    if (provider != null) {
+      try {
+        final live = await provider.getEpisodeById(episodeId);
+        if (live != null) return live;
+      } catch (_) {}
+    }
+    // Fallback to cached
+    try {
+      final internalEpisodeId = '$providerId:$episodeId';
+      final row = await _guardDb(() => seasonDao.getEpisodeById(internalEpisodeId));
+      if (row != null) {
+        final pids = await _guardDb(() => mediaDao.getProviderIdsForEntity(entityType: 'episode', entityId: internalEpisodeId));
+        return EpisodeMapper.toDomain(data: row, providerIds: pids);
+      }
+    } catch (_) {}
+    return null;
   }
 
   // ── Error normalization ───────────────────────────────────────────────────

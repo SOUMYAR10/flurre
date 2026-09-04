@@ -15,11 +15,9 @@ class WatchProgressDao extends DatabaseAccessor<AppDatabase>
     required String mediaId,
     required String episodeId,
   }) {
-    return (select(watchProgressTable)
-          ..where(
-            (t) =>
-                t.mediaId.equals(mediaId) & t.episodeId.equals(episodeId),
-          ))
+    return (select(watchProgressTable)..where(
+          (t) => t.mediaId.equals(mediaId) & t.episodeId.equals(episodeId),
+        ))
         .getSingleOrNull();
   }
 
@@ -38,6 +36,47 @@ class WatchProgressDao extends DatabaseAccessor<AppDatabase>
         .get();
   }
 
+  /// Returns the most recent watch progress for unique media, paginated.
+  Future<List<WatchProgressData>> getRecentUniqueMediaProgress({int limit = 30, int offset = 0}) async {
+    final query = customSelect(
+      '''
+        SELECT wp.* 
+        FROM watch_progress wp
+        INNER JOIN (
+          SELECT media_id, MAX(last_watched_at) as max_watched
+          FROM watch_progress
+          GROUP BY media_id
+        ) grouped ON wp.media_id = grouped.media_id AND wp.last_watched_at = grouped.max_watched
+        ORDER BY wp.last_watched_at DESC
+        LIMIT ? OFFSET ?
+      ''',
+      variables: [Variable.withInt(limit), Variable.withInt(offset)],
+      readsFrom: {watchProgressTable},
+    );
+    return query.map((row) => watchProgressTable.map(row.data)).get();
+  }
+
+  /// Returns recent progress specifically for "Continue Watching" (excludes completed items).
+  Future<List<WatchProgressData>> getContinueWatchingProgress({int limit = 30, int offset = 0}) async {
+    final query = customSelect(
+      '''
+        SELECT wp.* 
+        FROM watch_progress wp
+        INNER JOIN (
+          SELECT media_id, MAX(last_watched_at) as max_watched
+          FROM watch_progress
+          WHERE completion_state != 'completed' AND completion_state != 'WatchCompletionState.completed'
+          GROUP BY media_id
+        ) grouped ON wp.media_id = grouped.media_id AND wp.last_watched_at = grouped.max_watched
+        ORDER BY wp.last_watched_at DESC
+        LIMIT ? OFFSET ?
+      ''',
+      variables: [Variable.withInt(limit), Variable.withInt(offset)],
+      readsFrom: {watchProgressTable},
+    );
+    return query.map((row) => watchProgressTable.map(row.data)).get();
+  }
+
   Future<void> upsertProgress(WatchProgressTableCompanion entry) {
     return into(watchProgressTable).insertOnConflictUpdate(entry);
   }
@@ -46,17 +85,15 @@ class WatchProgressDao extends DatabaseAccessor<AppDatabase>
     required String mediaId,
     required String episodeId,
   }) {
-    return (delete(watchProgressTable)
-          ..where(
-            (t) =>
-                t.mediaId.equals(mediaId) & t.episodeId.equals(episodeId),
-          ))
+    return (delete(watchProgressTable)..where(
+          (t) => t.mediaId.equals(mediaId) & t.episodeId.equals(episodeId),
+        ))
         .go();
   }
 
   Future<int> deleteAllProgressForMedia(String mediaId) {
-    return (delete(watchProgressTable)
-          ..where((t) => t.mediaId.equals(mediaId)))
-        .go();
+    return (delete(
+      watchProgressTable,
+    )..where((t) => t.mediaId.equals(mediaId))).go();
   }
 }

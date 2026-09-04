@@ -5,11 +5,7 @@ import 'media.dart';
 /// The provider and reason are optional to allow recommendations from
 /// multiple sources to be represented uniformly.
 class Recommendation {
-  const Recommendation({
-    required this.media,
-    this.providerId,
-    this.reason,
-  });
+  const Recommendation({required this.media, this.providerId, this.reason});
 
   /// The recommended media item.
   final Media media;

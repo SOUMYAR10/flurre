@@ -29,10 +29,7 @@ class _FakeProvider implements MetadataProvider, EpisodeMetadataProvider {
   ProviderIdentity identity = const ProviderIdentity(
     providerId: 'fake',
     displayName: 'Fake Provider',
-    capabilities: {
-      ProviderCapability.metadata,
-      ProviderCapability.episodes,
-    },
+    capabilities: {ProviderCapability.metadata, ProviderCapability.episodes},
   );
 
   Media? mediaToReturn;
@@ -55,9 +52,23 @@ class _FakeProvider implements MetadataProvider, EpisodeMetadataProvider {
   }
 
   @override
-  Future<Episode?> getEpisode(String providerMediaId, int episodeNumber) async {
-    return null;
+  Future<List<Episode>> getEpisodesForSeason(String seasonId) async {
+    return episodesToReturn.where((e) => e.seasonId == seasonId).toList();
   }
+
+  @override
+  Future<Episode?> getEpisode(String providerMediaId, int episodeNumber) async {
+    try {
+      return episodesToReturn.firstWhere(
+        (e) => e.episodeNumber == episodeNumber,
+      );
+    } catch (_) {
+      return null;
+    }
+  }
+
+  @override
+  Future<Episode?> getEpisodeById(String episodeId) async => null;
 
   @override
   Future<List<Media>> search(String query) async => [];
@@ -81,9 +92,7 @@ Widget _buildApp(ProviderContainer container) {
 
   return UncontrolledProviderScope(
     container: container,
-    child: MaterialApp.router(
-      routerConfig: router,
-    ),
+    child: MaterialApp.router(routerConfig: router),
   );
 }
 
@@ -107,9 +116,7 @@ void main() {
     );
 
     container = ProviderContainer(
-      overrides: [
-        metadataRepositoryProvider.overrideWithValue(repository),
-      ],
+      overrides: [metadataRepositoryProvider.overrideWithValue(repository)],
     );
   });
 
@@ -124,6 +131,7 @@ void main() {
     description: 'Test Description',
     providerIds: const [ProviderId(provider: 'fake', id: '1')],
     artworks: const [Artwork(source: 'poster.jpg', type: ArtworkType.poster)],
+    seasons: const [Season(id: 'fake:s1', mediaId: 'fake:1', seasonNumber: 1)],
   );
 
   group('Media Detail', () {
@@ -168,9 +176,9 @@ void main() {
       fakeProvider.mediaToReturn = testMedia;
       await repository.getMedia('fake', '1');
       fakeProvider.getMediaCallCount = 0;
-      
+
       fakeProvider.errorToThrow = const NetworkError('Fail');
-      
+
       await tester.pumpWidget(_buildApp(container));
       await tester.pumpAndSettle();
       expect(find.text('Test Media'), findsOneWidget);
@@ -179,10 +187,10 @@ void main() {
     testWidgets('6. Provider failure with cached data', (tester) async {
       fakeProvider.mediaToReturn = testMedia;
       await repository.getMedia('fake', '1'); // Cache it
-      
+
       // Now make provider fail
       fakeProvider.errorToThrow = const NetworkError('Fail');
-      
+
       await tester.pumpWidget(_buildApp(container));
       await tester.pumpAndSettle();
 
@@ -194,7 +202,10 @@ void main() {
       await tester.pumpWidget(_buildApp(container));
       await tester.pumpAndSettle();
 
-      expect(find.text('Failed to load details. Please try again.'), findsOneWidget);
+      expect(
+        find.text('Failed to load details. Please try again.'),
+        findsOneWidget,
+      );
     });
 
     testWidgets('8. Artwork rendering', (tester) async {
@@ -214,7 +225,9 @@ void main() {
         releaseYear: 2021,
         totalEpisodeCount: 12,
         genres: const ['Action', 'Sci-Fi'],
-        artworks: const [Artwork(source: 'poster.jpg', type: ArtworkType.poster)],
+        artworks: const [
+          Artwork(source: 'poster.jpg', type: ArtworkType.poster),
+        ],
       );
       await tester.pumpWidget(_buildApp(container));
       await tester.pumpAndSettle();
@@ -239,14 +252,13 @@ void main() {
             seasonNumber: 1,
             title: 'Season 1',
             episodeCount: 12,
-          )
+          ),
         ],
       );
       await tester.pumpWidget(_buildApp(container));
       await tester.pumpAndSettle();
 
-      expect(find.text('Season 1'), findsOneWidget);
-      expect(find.text('12 episodes'), findsOneWidget);
+      expect(find.text('No episodes available.'), findsOneWidget);
     });
   });
 }

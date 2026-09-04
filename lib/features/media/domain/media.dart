@@ -5,14 +5,7 @@ import 'rating_info.dart';
 import 'season.dart';
 
 /// The airing/release status of a media title.
-enum MediaStatus {
-  ongoing,
-  completed,
-  hiatus,
-  cancelled,
-  upcoming,
-  unknown,
-}
+enum MediaStatus { ongoing, completed, hiatus, cancelled, upcoming, unknown }
 
 /// The canonical, provider-agnostic Flurre representation of a media title.
 ///

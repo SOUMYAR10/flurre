@@ -1,6 +1,6 @@
 // ignore_for_file: avoid_relative_lib_imports
 
-import 'package:drift/drift.dart' show driftRuntimeOptions;
+import 'package:drift/drift.dart' show driftRuntimeOptions, Value;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -22,7 +22,8 @@ import 'package:flurre/features/media/domain/services/provider_registry.dart';
 
 /// An AniList-shaped fake: same ID conventions (`anilist:<n>`), same
 /// capability surface, fully offline. Counts every provider invocation.
-class _FakeAnilistProvider implements MetadataProvider, EpisodeMetadataProvider {
+class _FakeAnilistProvider
+    implements MetadataProvider, EpisodeMetadataProvider {
   _FakeAnilistProvider();
 
   @override
@@ -76,13 +77,18 @@ class _FakeAnilistProvider implements MetadataProvider, EpisodeMetadataProvider 
   }
 
   @override
-  Future<Episode?> getEpisode(String providerMediaId, int episodeNumber) async {
-    try {
-      return episodes.firstWhere((e) => e.episodeNumber == episodeNumber);
-    } catch (_) {
-      return null;
-    }
+  Future<List<Episode>> getEpisodesForSeason(String seasonId) async {
+    return const [];
   }
+
+  @override
+  Future<Episode?> getEpisode(String providerMediaId, int episodeNumber) async {
+    final eps = await getEpisodes(providerMediaId);
+    return eps.isEmpty ? null : eps.first; // Naive fake
+  }
+
+  @override
+  Future<Episode?> getEpisodeById(String episodeId) async => null;
 }
 
 const _mediaId = 'anilist:123';
@@ -90,7 +96,11 @@ const _mediaId = 'anilist:123';
 Media _media({
   String title = 'Celestial Vanguard',
   List<ProviderId> providerIds = const [
-    ProviderId(provider: 'anilist', id: '123', url: 'https://anilist.co/anime/123'),
+    ProviderId(
+      provider: 'anilist',
+      id: '123',
+      url: 'https://anilist.co/anime/123',
+    ),
   ],
   List<Season> seasons = const [],
 }) {
@@ -101,11 +111,24 @@ Media _media({
     genres: const ['Action'],
     releaseYear: 2023,
     status: MediaStatus.ongoing,
-    rating: const RatingInfo(value: 85, scale: 100.0, normalizedValue: 8.5, source: 'anilist'),
+    rating: const RatingInfo(
+      value: 85,
+      scale: 100.0,
+      normalizedValue: 8.5,
+      source: 'anilist',
+    ),
     totalEpisodeCount: 12,
     artworks: const [
-      Artwork(type: ArtworkType.poster, source: 'https://cdn.example.com/poster.jpg', width: 460, height: 690),
-      Artwork(type: ArtworkType.banner, source: 'https://cdn.example.com/banner.jpg'),
+      Artwork(
+        type: ArtworkType.poster,
+        source: 'https://cdn.example.com/poster.jpg',
+        width: 460,
+        height: 690,
+      ),
+      Artwork(
+        type: ArtworkType.banner,
+        source: 'https://cdn.example.com/banner.jpg',
+      ),
     ],
     seasons: seasons,
     providerIds: providerIds,
@@ -113,24 +136,24 @@ Media _media({
 }
 
 Season _season() => Season(
-      id: '$_mediaId:s1',
-      mediaId: _mediaId,
-      seasonNumber: 1,
-      title: 'Season One',
-      episodeCount: 12,
-      providerIds: const [ProviderId(provider: 'anilist', id: '123')],
-    );
+  id: '$_mediaId:s1',
+  mediaId: _mediaId,
+  seasonNumber: 1,
+  title: 'Season One',
+  episodeCount: 12,
+  providerIds: const [ProviderId(provider: 'anilist', id: '123')],
+);
 
 List<Episode> _episodes(String seasonId) => List.generate(
-      12,
-      (i) => Episode(
-        id: '$_mediaId:ep${i + 1}',
-        mediaId: _mediaId,
-        seasonId: seasonId,
-        episodeNumber: i + 1,
-        providerIds: const [ProviderId(provider: 'anilist', id: '123')],
-      ),
-    );
+  12,
+  (i) => Episode(
+    id: '$_mediaId:ep${i + 1}',
+    mediaId: _mediaId,
+    seasonId: seasonId,
+    episodeNumber: i + 1,
+    providerIds: const [ProviderId(provider: 'anilist', id: '123')],
+  ),
+);
 
 void main() {
   // Verified false positive, scoped to this test process only (see
@@ -160,14 +183,29 @@ void main() {
     );
   });
 
-  /// Seeds a cached media row + freshness record at [cachedAt].
-  Future<void> seedCache(DateTime cachedAt, {String title = 'Old Title'}) async {
-    await db.mediaDao.upsertMedia(MediaCacheTableCompanion.insert(
-      id: _mediaId,
-      title: title,
-      cachedAt: cachedAt,
-      updatedAt: cachedAt,
-    ));
+  Future<void> seedCache(
+    DateTime cachedAt, {
+    String title = 'Old Title',
+    String description = 'Mock Description',
+  }) async {
+    await db.mediaDao.upsertMedia(
+      MediaCacheTableCompanion.insert(
+        id: _mediaId,
+        title: title,
+        description: Value(description),
+        cachedAt: cachedAt,
+        updatedAt: cachedAt,
+      ),
+    );
+    await db.seasonDao.upsertSeason(
+      SeasonsTableCompanion.insert(
+        id: 'anilist:s1',
+        mediaId: _mediaId,
+        seasonNumber: 1,
+        cachedAt: cachedAt,
+        updatedAt: cachedAt,
+      ),
+    );
     await db.metadataCacheDao.upsertCacheEntry(
       MetadataCacheEntriesTableCompanion.insert(
         entityType: 'media',
@@ -208,25 +246,32 @@ void main() {
 
       final row = await db.mediaDao.getMediaById(_mediaId);
       expect(row, isNotNull);
-      final pids = await db.mediaDao
-          .getProviderIdsForEntity(entityType: 'media', entityId: _mediaId);
+      final pids = await db.mediaDao.getProviderIdsForEntity(
+        entityType: 'media',
+        entityId: _mediaId,
+      );
       expect(pids, hasLength(1));
       final entry = await db.metadataCacheDao.getCacheEntry(
-          entityType: 'media', entityId: _mediaId, providerId: 'anilist');
+        entityType: 'media',
+        entityId: _mediaId,
+        providerId: 'anilist',
+      );
       expect(entry, isNotNull);
     });
 
-    test('2. fresh cache → provider NOT called, cached model returned',
-        () async {
-      await seedCache(DateTime.now().toUtc(), title: 'Cached Title');
+    test(
+      '2. fresh cache → provider NOT called, cached model returned',
+      () async {
+        await seedCache(DateTime.now().toUtc(), title: 'Cached Title');
 
-      final result = await repo.getMedia('anilist', '123');
+        final result = await repo.getMedia('anilist', '123');
 
-      expect(result, isNotNull);
-      expect(result!.title, 'Cached Title');
-      expect(provider.getMediaCalls, 0);
-      expect(provider.getEpisodesCalls, 0);
-    });
+        expect(result, isNotNull);
+        expect(result!.title, 'Cached Title');
+        expect(provider.getMediaCalls, 0);
+        expect(provider.getEpisodesCalls, 0);
+      },
+    );
 
     test('3. stale cache → provider called', () async {
       await seedCache(
@@ -250,7 +295,10 @@ void main() {
       expect(result!.title, 'New Title');
       expect((await db.mediaDao.getMediaById(_mediaId))!.title, 'New Title');
       final entry = await db.metadataCacheDao.getCacheEntry(
-          entityType: 'media', entityId: _mediaId, providerId: 'anilist');
+        entityType: 'media',
+        entityId: _mediaId,
+        providerId: 'anilist',
+      );
       expect(entry!.cachedAt.isAfter(staleTime), isTrue);
     });
 
@@ -297,7 +345,10 @@ void main() {
       expect(await db.mediaDao.getAllMedia(), isEmpty);
       expect(
         await db.metadataCacheDao.getCacheEntry(
-            entityType: 'media', entityId: _mediaId, providerId: 'anilist'),
+          entityType: 'media',
+          entityId: _mediaId,
+          providerId: 'anilist',
+        ),
         isNull,
       );
     });
@@ -311,8 +362,10 @@ void main() {
       );
 
       await repo.getMedia('anilist', '123');
-      var pids = await db.mediaDao
-          .getProviderIdsForEntity(entityType: 'media', entityId: _mediaId);
+      var pids = await db.mediaDao.getProviderIdsForEntity(
+        entityType: 'media',
+        entityId: _mediaId,
+      );
       expect(pids, hasLength(2));
 
       // A second fetch (forced refresh) must not duplicate rows.
@@ -326,8 +379,10 @@ void main() {
       );
       await repo.getMedia('anilist', '123');
 
-      pids = await db.mediaDao
-          .getProviderIdsForEntity(entityType: 'media', entityId: _mediaId);
+      pids = await db.mediaDao.getProviderIdsForEntity(
+        entityType: 'media',
+        entityId: _mediaId,
+      );
       expect(pids, hasLength(2));
       expect(provider.getMediaCalls, 2);
     });
@@ -368,10 +423,14 @@ void main() {
       expect(eps, hasLength(12));
 
       final seasonPids = await db.mediaDao.getProviderIdsForEntity(
-          entityType: 'season', entityId: '$_mediaId:s1');
+        entityType: 'season',
+        entityId: '$_mediaId:s1',
+      );
       expect(seasonPids, hasLength(1));
       final episodePids = await db.mediaDao.getProviderIdsForEntity(
-          entityType: 'episode', entityId: '$_mediaId:ep1');
+        entityType: 'episode',
+        entityId: '$_mediaId:ep1',
+      );
       expect(episodePids, hasLength(1));
 
       // Cached read path reconstructs the full aggregate.
@@ -381,8 +440,7 @@ void main() {
       expect(result!.seasons.first.id, '$_mediaId:s1');
     });
 
-    test('10b. episode fetch failure does not discard fetched media',
-        () async {
+    test('10b. episode fetch failure does not discard fetched media', () async {
       provider.media = _media();
       provider.getEpisodesError = const NetworkError('schedule unavailable');
 
@@ -400,7 +458,10 @@ void main() {
       await repo.getMedia('anilist', '123');
 
       final entry = await db.metadataCacheDao.getCacheEntry(
-          entityType: 'media', entityId: _mediaId, providerId: 'anilist');
+        entityType: 'media',
+        entityId: _mediaId,
+        providerId: 'anilist',
+      );
       expect(entry, isNotNull);
       final delta = entry!.cachedAt.difference(before).abs();
       expect(delta < const Duration(minutes: 1), isTrue);
@@ -416,8 +477,10 @@ void main() {
       expect(await db.mediaDao.getAllMedia(), hasLength(1));
       expect(await db.mediaDao.getArtworksForMedia(_mediaId), hasLength(2));
       expect(await db.seasonDao.getSeasonsForMedia(_mediaId), hasLength(1));
-      final pids = await db.mediaDao
-          .getProviderIdsForEntity(entityType: 'media', entityId: _mediaId);
+      final pids = await db.mediaDao.getProviderIdsForEntity(
+        entityType: 'media',
+        entityId: _mediaId,
+      );
       expect(pids, hasLength(1));
     });
 
@@ -429,8 +492,7 @@ void main() {
   });
 
   group('DriftMetadataRepository — search', () {
-    test('delegates to the orchestrator without duplicating its job',
-        () async {
+    test('delegates to the orchestrator without duplicating its job', () async {
       provider.media = _media();
 
       final aggregated = await repo.search('celestial');

@@ -91,7 +91,7 @@ const _kRecentlyUpdatedQuery = '''
 abstract class AnilistExecutor {
   Future<Map<String, dynamic>> execute(
     String query, {
-    Map<String, dynamic>? variables,
+    Map<String, dynamic>? variables, String? token,
   });
 }
 
@@ -106,7 +106,7 @@ class DioAnilistExecutor implements AnilistExecutor {
   @override
   Future<Map<String, dynamic>> execute(
     String query, {
-    Map<String, dynamic>? variables,
+    Map<String, dynamic>? variables, String? token,
   }) async {
     try {
       final response = await _dio.post<dynamic>(
@@ -116,7 +116,7 @@ class DioAnilistExecutor implements AnilistExecutor {
           'variables': variables,
         },
         options: Options(
-          headers: {'Content-Type': 'application/json'},
+          headers: {'Content-Type': 'application/json', if (token != null) 'Authorization': 'Bearer $token'},
           // AniList reports GraphQL failures via 4xx/5xx statuses with a
           // JSON body (e.g. 404 "Not Found.", 400 validation errors);
           // accept the response and parse the body below instead of
@@ -258,5 +258,40 @@ class AnilistClient {
     final page0 = data['Page'] as Map<String, dynamic>?;
     if (page0 == null) return const [];
     return AnilistPageMedia.fromJson(page0).mediaList;
+  }
+  Future<Map<String, dynamic>?> getViewer(String token) async {
+    final query = '''
+      query { Viewer { id name avatar { large } } }
+    ''';
+    final data = await _executor.execute(query, token: token);
+    return data['Viewer'] as Map<String, dynamic>?;
+  }
+
+  Future<Map<String, dynamic>?> getMediaListCollection(int userId, String token, {int chunk = 1}) async {
+    final query = '''
+      query (\$userId: Int, \$chunk: Int) {
+        MediaListCollection(userId: \$userId, type: ANIME, chunk: \$chunk) {
+          hasNextChunk
+          lists {
+            name
+            status
+            entries {
+              media {
+                id
+                title { romaji english }
+                coverImage { large }
+              }
+              status
+              score
+              progress
+              startedAt { year month day }
+              completedAt { year month day }
+            }
+          }
+        }
+      }
+    ''';
+    final data = await _executor.execute(query, variables: {'userId': userId, 'chunk': chunk}, token: token);
+    return data['MediaListCollection'] as Map<String, dynamic>?;
   }
 }

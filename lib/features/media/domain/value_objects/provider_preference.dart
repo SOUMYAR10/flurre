@@ -18,10 +18,10 @@ class ProviderPreference {
 
   /// All provider IDs in priority order: primary → secondary → fallback.
   List<String> get orderedProviderIds => [
-        primaryProviderId,
-        ...secondaryProviderIds,
-        ...fallbackProviderIds,
-      ];
+    primaryProviderId,
+    ...secondaryProviderIds,
+    ...fallbackProviderIds,
+  ];
 
   @override
   bool operator ==(Object other) =>
@@ -33,10 +33,10 @@ class ProviderPreference {
 
   @override
   int get hashCode => Object.hash(
-        primaryProviderId,
-        Object.hashAll(secondaryProviderIds),
-        Object.hashAll(fallbackProviderIds),
-      );
+    primaryProviderId,
+    Object.hashAll(secondaryProviderIds),
+    Object.hashAll(fallbackProviderIds),
+  );
 
   static bool _listEquals(List<String> a, List<String> b) {
     if (a.length != b.length) return false;

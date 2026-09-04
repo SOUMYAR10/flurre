@@ -8,8 +8,9 @@ import 'search_state.dart';
 /// Riverpod provider for the search notifier.
 ///
 /// Wired to [metadataSearchOrchestratorProvider] from the media DI layer.
-final searchNotifierProvider =
-    NotifierProvider<SearchNotifier, SearchState>(SearchNotifier.new);
+final searchNotifierProvider = NotifierProvider<SearchNotifier, SearchState>(
+  SearchNotifier.new,
+);
 
 /// Presentation-layer notifier that drives the search screen.
 ///

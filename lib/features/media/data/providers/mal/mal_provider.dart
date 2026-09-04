@@ -11,7 +11,8 @@ import '../../../domain/models/watch_progress_entry.dart';
 import 'mal_client.dart';
 import 'mal_mapper.dart';
 
-class MalProvider implements MetadataProvider, RecommendationProvider, AccountProvider {
+class MalProvider
+    implements MetadataProvider, RecommendationProvider, AccountProvider {
   MalProvider(this._client);
 
   final MalClient _client;
@@ -98,7 +99,7 @@ class MalProvider implements MetadataProvider, RecommendationProvider, AccountPr
   }
 
   // ── AccountProvider ───────────────────────────────────────────────────────
-  
+
   @override
   bool get isAuthenticated => _client.auth?.isAuthenticated ?? false;
 
@@ -160,7 +161,7 @@ class MalProvider implements MetadataProvider, RecommendationProvider, AccountPr
   Future<void> writeWatchlistEntry(MediaListEntry entry) async {
     final id = int.tryParse(entry.providerMediaId);
     if (id == null) return;
-    
+
     String? status;
     switch (entry.status) {
       case MediaListStatus.watching:
@@ -182,7 +183,7 @@ class MalProvider implements MetadataProvider, RecommendationProvider, AccountPr
         status = 'watching';
         break;
     }
-    
+
     await _client.updateListStatus(
       id,
       status: status,
@@ -195,7 +196,9 @@ class MalProvider implements MetadataProvider, RecommendationProvider, AccountPr
   @override
   Future<WatchProgressEntry?> readProgress(String providerMediaId) async {
     final watchlist = await readWatchlist();
-    final entry = watchlist.where((e) => e.providerMediaId == providerMediaId).firstOrNull;
+    final entry = watchlist
+        .where((e) => e.providerMediaId == providerMediaId)
+        .firstOrNull;
     if (entry == null) return null;
     return WatchProgressEntry(
       providerId: 'mal',

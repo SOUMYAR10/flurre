@@ -74,10 +74,11 @@ abstract final class AnilistMapper {
           mediaId: mediaId,
           episodeNumber: node.episode,
           airDate: airDate,
-          providerIds: [ProviderId(provider: _providerId, id: dto.id.toString())],
+          providerIds: [
+            ProviderId(provider: _providerId, id: dto.id.toString()),
+          ],
         );
-      }).toList()
-        ..sort((a, b) => a.episodeNumber.compareTo(b.episodeNumber));
+      }).toList()..sort((a, b) => a.episodeNumber.compareTo(b.episodeNumber));
     }
 
     // Fall back to episode count only.
@@ -89,7 +90,9 @@ abstract final class AnilistMapper {
           id: 'anilist:${dto.id}:ep${i + 1}',
           mediaId: mediaId,
           episodeNumber: i + 1,
-          providerIds: [ProviderId(provider: _providerId, id: dto.id.toString())],
+          providerIds: [
+            ProviderId(provider: _providerId, id: dto.id.toString()),
+          ],
         ),
       );
     }
@@ -113,12 +116,7 @@ abstract final class AnilistMapper {
     List<String> synonyms,
   ) {
     final canonical = _canonicalTitle(title);
-    final candidates = [
-      title.romaji,
-      title.english,
-      title.native,
-      ...synonyms,
-    ];
+    final candidates = [title.romaji, title.english, title.native, ...synonyms];
     return candidates
         .whereType<String>()
         .where((t) => t.isNotEmpty && t != canonical)
@@ -145,20 +143,24 @@ abstract final class AnilistMapper {
 
     final posterUrl = dto.coverImage?.extraLarge ?? dto.coverImage?.large;
     if (posterUrl != null && posterUrl.isNotEmpty) {
-      artworks.add(Artwork(
-        type: ArtworkType.poster,
-        source: posterUrl,
-        providerHint: _providerId,
-      ));
+      artworks.add(
+        Artwork(
+          type: ArtworkType.poster,
+          source: posterUrl,
+          providerHint: _providerId,
+        ),
+      );
     }
 
     final bannerUrl = dto.bannerImage;
     if (bannerUrl != null && bannerUrl.isNotEmpty) {
-      artworks.add(Artwork(
-        type: ArtworkType.banner,
-        source: bannerUrl,
-        providerHint: _providerId,
-      ));
+      artworks.add(
+        Artwork(
+          type: ArtworkType.banner,
+          source: bannerUrl,
+          providerHint: _providerId,
+        ),
+      );
     }
 
     return artworks;

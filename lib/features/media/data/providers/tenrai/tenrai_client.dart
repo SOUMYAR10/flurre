@@ -4,7 +4,10 @@ import '../../../../../core/error/app_error.dart';
 import 'tenrai_models.dart';
 
 abstract class TenraiExecutor {
-  Future<Map<String, dynamic>> execute(String path, {Map<String, dynamic>? queryParameters});
+  Future<Map<String, dynamic>> execute(
+    String path, {
+    Map<String, dynamic>? queryParameters,
+  });
 }
 
 class DioTenraiExecutor implements TenraiExecutor {
@@ -15,14 +18,15 @@ class DioTenraiExecutor implements TenraiExecutor {
   final Dio _dio;
 
   @override
-  Future<Map<String, dynamic>> execute(String path, {Map<String, dynamic>? queryParameters}) async {
+  Future<Map<String, dynamic>> execute(
+    String path, {
+    Map<String, dynamic>? queryParameters,
+  }) async {
     try {
       final response = await _dio.get<dynamic>(
         '$_endpoint$path',
         queryParameters: queryParameters,
-        options: Options(
-          validateStatus: (_) => true,
-        ),
+        options: Options(validateStatus: (_) => true),
       );
 
       final body = response.data;
@@ -63,13 +67,19 @@ class TenraiClient {
       queryParameters: {'q': query, 'limit': limit},
     );
     if (data.isEmpty || data['data'] == null) return const [];
-    return TenraiPagedResponse<TenraiAnime>.fromJson(data, TenraiAnime.fromJson).data;
+    return TenraiPagedResponse<TenraiAnime>.fromJson(
+      data,
+      TenraiAnime.fromJson,
+    ).data;
   }
 
   Future<TenraiAnime?> getAnime(int id) async {
     final data = await _executor.execute('/anime/$id');
     if (data.isEmpty || data['data'] == null) return null;
-    return TenraiSingleResponse<TenraiAnime>.fromJson(data, TenraiAnime.fromJson).data;
+    return TenraiSingleResponse<TenraiAnime>.fromJson(
+      data,
+      TenraiAnime.fromJson,
+    ).data;
   }
 
   Future<List<TenraiAnime>> getTopAnime({int limit = 20}) async {
@@ -78,7 +88,10 @@ class TenraiClient {
       queryParameters: {'limit': limit},
     );
     if (data.isEmpty || data['data'] == null) return const [];
-    return TenraiPagedResponse<TenraiAnime>.fromJson(data, TenraiAnime.fromJson).data;
+    return TenraiPagedResponse<TenraiAnime>.fromJson(
+      data,
+      TenraiAnime.fromJson,
+    ).data;
   }
 
   Future<List<TenraiAnime>> getSeasonalAnime({int limit = 20}) async {
@@ -87,7 +100,10 @@ class TenraiClient {
       queryParameters: {'limit': limit},
     );
     if (data.isEmpty || data['data'] == null) return const [];
-    return TenraiPagedResponse<TenraiAnime>.fromJson(data, TenraiAnime.fromJson).data;
+    return TenraiPagedResponse<TenraiAnime>.fromJson(
+      data,
+      TenraiAnime.fromJson,
+    ).data;
   }
 
   Future<List<TenraiEpisode>> getEpisodes(int id, {int page = 1}) async {
@@ -96,15 +112,24 @@ class TenraiClient {
       queryParameters: {'page': page},
     );
     if (data.isEmpty || data['data'] == null) return const [];
-    return TenraiPagedResponse<TenraiEpisode>.fromJson(data, TenraiEpisode.fromJson).data;
+    return TenraiPagedResponse<TenraiEpisode>.fromJson(
+      data,
+      TenraiEpisode.fromJson,
+    ).data;
   }
-  
-  Future<TenraiPagedResponse<TenraiEpisode>?> getEpisodesPaged(int id, {int page = 1}) async {
+
+  Future<TenraiPagedResponse<TenraiEpisode>?> getEpisodesPaged(
+    int id, {
+    int page = 1,
+  }) async {
     final data = await _executor.execute(
       '/anime/$id/episodes',
       queryParameters: {'page': page},
     );
     if (data.isEmpty || data['data'] == null) return null;
-    return TenraiPagedResponse<TenraiEpisode>.fromJson(data, TenraiEpisode.fromJson);
+    return TenraiPagedResponse<TenraiEpisode>.fromJson(
+      data,
+      TenraiEpisode.fromJson,
+    );
   }
 }

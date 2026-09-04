@@ -13,5 +13,6 @@ final homeRepositoryProvider = Provider<HomeRepository>((ref) {
     metadataRepository: ref.watch(metadataRepositoryProvider),
     watchProgressDao: ref.watch(watchProgressDaoProvider),
     libraryDao: ref.watch(libraryDaoProvider),
+    mediaDao: ref.watch(mediaDaoProvider),
   );
 });

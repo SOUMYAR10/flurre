@@ -6,11 +6,7 @@
 ///
 /// Adding new providers never requires changing this class.
 class ProviderId {
-  const ProviderId({
-    required this.provider,
-    required this.id,
-    this.url,
-  });
+  const ProviderId({required this.provider, required this.id, this.url});
 
   /// Stable, opaque identifier for the provider type.
   final String provider;

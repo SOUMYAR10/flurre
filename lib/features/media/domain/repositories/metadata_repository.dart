@@ -1,4 +1,5 @@
 import '../media.dart';
+import '../episode.dart';
 import '../services/metadata_resolver.dart';
 import '../value_objects/provider_preference.dart';
 import '../value_objects/search_result.dart';
@@ -28,8 +29,20 @@ abstract interface class MetadataRepository {
   ///
   /// Returns null when the provider is unknown, not registered, or the
   /// title is not found.
-  Future<Media?> getMedia(String providerId, String providerMediaId);
+  Future<Media?> getMedia(String providerId, String providerMediaId, {bool allowRefresh = true});
+
+  /// Retrieves all episodes for a canonical media item from a specific provider.
+  Future<List<Episode>> getEpisodes(String providerId, String providerMediaId);
+
+  /// Retrieves episodes for a specific season.
+  Future<List<Episode>> getEpisodesForSeason(String providerId, String seasonId);
+
+  /// Retrieves an episode by its unique ID for a specific provider.
+  Future<Episode?> getEpisodeById(String providerId, String episodeId);
 
   /// Resolves multi-provider results into a list of canonical [ResolvedMedia].
   Future<List<ResolvedMedia>> resolve(AggregatedSearchResult result);
+
+  /// Clears the cache for a specific media item to force a refresh on next load.
+  Future<void> invalidateCache(String providerId, String providerMediaId);
 }

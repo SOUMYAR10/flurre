@@ -86,18 +86,21 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                   filled: true,
                   fillColor: FlurreColors.surface,
                   border: OutlineInputBorder(
-                    borderRadius:
-                        BorderRadius.circular(FlurreDimensions.radiusMD),
+                    borderRadius: BorderRadius.circular(
+                      FlurreDimensions.radiusMD,
+                    ),
                     borderSide: BorderSide.none,
                   ),
                   enabledBorder: OutlineInputBorder(
-                    borderRadius:
-                        BorderRadius.circular(FlurreDimensions.radiusMD),
+                    borderRadius: BorderRadius.circular(
+                      FlurreDimensions.radiusMD,
+                    ),
                     borderSide: BorderSide.none,
                   ),
                   focusedBorder: OutlineInputBorder(
-                    borderRadius:
-                        BorderRadius.circular(FlurreDimensions.radiusMD),
+                    borderRadius: BorderRadius.circular(
+                      FlurreDimensions.radiusMD,
+                    ),
                     borderSide: const BorderSide(
                       color: FlurreColors.primary,
                       width: 1,
@@ -134,11 +137,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          const Icon(
-            Icons.search,
-            size: 64,
-            color: FlurreColors.textDisabled,
-          ),
+          const Icon(Icons.search, size: 64, color: FlurreColors.textDisabled),
           const SizedBox(height: FlurreDimensions.spaceMD),
           Text(
             'Search anime across providers',
@@ -151,9 +150,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
 
   Widget _buildLoadingState() {
     return const Center(
-      child: CircularProgressIndicator(
-        color: FlurreColors.primary,
-      ),
+      child: CircularProgressIndicator(color: FlurreColors.primary),
     );
   }
 
@@ -171,11 +168,12 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
         return SearchResultCard(
           media: media,
           onTap: () {
-              if (media.providerIds.isNotEmpty) {
-                final pid = media.providerIds.first;
-                context.push('/media/${pid.provider}/${pid.id}');
-              }
-            },
+            final parts = media.id.split(':');
+            if (parts.length >= 2) {
+              final pid = (provider: parts[0], id: parts[1]);
+              context.push('/media/${pid.provider}/${pid.id}');
+            }
+          },
         );
       },
     );
