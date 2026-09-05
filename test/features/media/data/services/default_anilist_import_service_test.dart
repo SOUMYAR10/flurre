@@ -19,7 +19,7 @@ class FakeAnilistAccountProvider implements AnilistAccountProvider {
   Future<List<MediaListEntry>> readWatchlist() async {
     return mockWatchlist;
   }
-  
+
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
@@ -88,7 +88,7 @@ void main() {
       expect(libraryItems.length, 1);
       expect(libraryItems.first.mediaId, 'anilist:12345');
       expect(libraryItems.first.isInWatchlist, isTrue);
-      
+
       final media = await mediaDao.getMediaById('anilist:12345');
       expect(media, isNotNull);
       expect(media!.title, 'Naruto');
@@ -97,15 +97,34 @@ void main() {
       expect(progress.length, 1);
       expect(progress.first.mediaId, 'anilist:12345');
       expect(progress.first.episodeId, 'anilist:12345_ep_5');
-      expect(progress.first.completionState, WatchCompletionState.completed.name);
+      expect(
+        progress.first.completionState,
+        WatchCompletionState.completed.name,
+      );
     });
 
     test('Maps statuses to isInWatchlist correctly', () async {
       final entries = [
-        const MediaListEntry(providerId: 'anilist', providerMediaId: '1', status: MediaListStatus.watching),
-        const MediaListEntry(providerId: 'anilist', providerMediaId: '2', status: MediaListStatus.completed),
-        const MediaListEntry(providerId: 'anilist', providerMediaId: '3', status: MediaListStatus.planning),
-        const MediaListEntry(providerId: 'anilist', providerMediaId: '4', status: MediaListStatus.dropped),
+        const MediaListEntry(
+          providerId: 'anilist',
+          providerMediaId: '1',
+          status: MediaListStatus.watching,
+        ),
+        const MediaListEntry(
+          providerId: 'anilist',
+          providerMediaId: '2',
+          status: MediaListStatus.completed,
+        ),
+        const MediaListEntry(
+          providerId: 'anilist',
+          providerMediaId: '3',
+          status: MediaListStatus.planning,
+        ),
+        const MediaListEntry(
+          providerId: 'anilist',
+          providerMediaId: '4',
+          status: MediaListStatus.dropped,
+        ),
       ];
 
       final service = DefaultAnilistImportService(
@@ -120,7 +139,7 @@ void main() {
 
       final items = await libraryDao.getAllLibraryItems();
       expect(items.length, 4);
-      
+
       final w1 = items.firstWhere((i) => i.mediaId == 'anilist:1');
       final w2 = items.firstWhere((i) => i.mediaId == 'anilist:2');
       final w3 = items.firstWhere((i) => i.mediaId == 'anilist:3');
@@ -135,14 +154,29 @@ void main() {
     test('Canonical reconciliation with existing MAL match', () async {
       // Pretend MAL media exists and has a provider mapping
       await mediaDao.upsertMedia(
-        MediaCacheTableCompanion.insert(id: 'mal:987', title: 'Naruto (MAL)', cachedAt: DateTime.now(), updatedAt: DateTime.now()),
+        MediaCacheTableCompanion.insert(
+          id: 'mal:987',
+          title: 'Naruto (MAL)',
+          cachedAt: DateTime.now(),
+          updatedAt: DateTime.now(),
+        ),
       );
       await mediaDao.upsertProviderId(
-        ProviderIdsTableCompanion.insert(entityType: 'media', entityId: 'mal:987', provider: 'anilist', providerSpecificId: '12345'),
+        ProviderIdsTableCompanion.insert(
+          entityType: 'media',
+          entityId: 'mal:987',
+          provider: 'anilist',
+          providerSpecificId: '12345',
+        ),
       );
 
       final entries = [
-        const MediaListEntry(providerId: 'anilist', providerMediaId: '12345', status: MediaListStatus.watching, title: 'Naruto (Anilist)'),
+        const MediaListEntry(
+          providerId: 'anilist',
+          providerMediaId: '12345',
+          status: MediaListStatus.watching,
+          title: 'Naruto (Anilist)',
+        ),
       ];
 
       final service = DefaultAnilistImportService(
@@ -159,7 +193,7 @@ void main() {
       expect(items.length, 1);
       // It should have mapped it to the existing mal:987 canonical ID
       expect(items.first.mediaId, 'mal:987');
-      
+
       // Ensure we didn't create a new media cache entry for anilist:12345
       final newMedia = await mediaDao.getMediaById('anilist:12345');
       expect(newMedia, isNull);
@@ -167,10 +201,20 @@ void main() {
 
     test('Repeated import is idempotent (updates existing items)', () async {
       final entries1 = [
-        MediaListEntry(providerId: 'anilist', providerMediaId: '123', status: MediaListStatus.watching, episodesWatched: 5),
+        MediaListEntry(
+          providerId: 'anilist',
+          providerMediaId: '123',
+          status: MediaListStatus.watching,
+          episodesWatched: 5,
+        ),
       ];
       final entries2 = [
-        MediaListEntry(providerId: 'anilist', providerMediaId: '123', status: MediaListStatus.completed, episodesWatched: 12),
+        MediaListEntry(
+          providerId: 'anilist',
+          providerMediaId: '123',
+          status: MediaListStatus.completed,
+          episodesWatched: 12,
+        ),
       ];
 
       final service = DefaultAnilistImportService(

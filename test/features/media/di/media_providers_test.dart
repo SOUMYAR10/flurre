@@ -15,7 +15,10 @@ class FakeTenraiExecutor implements TenraiExecutor {
   Object? error;
 
   @override
-  Future<Map<String, dynamic>> execute(String path, {Map<String, dynamic>? queryParameters}) async {
+  Future<Map<String, dynamic>> execute(
+    String path, {
+    Map<String, dynamic>? queryParameters,
+  }) async {
     if (error != null) throw error!;
     return response;
   }
@@ -24,9 +27,13 @@ class FakeTenraiExecutor implements TenraiExecutor {
 class FakeAnilistExecutor implements AnilistExecutor {
   Map<String, dynamic> response = {};
   Object? error;
-  
+
   @override
-  Future<Map<String, dynamic>> execute(String query, {Map<String, dynamic>? variables, String? token}) async {
+  Future<Map<String, dynamic>> execute(
+    String query, {
+    Map<String, dynamic>? variables,
+    String? token,
+  }) async {
     if (error != null) throw error!;
     return response;
   }
@@ -64,15 +71,23 @@ void main() {
 
       container = ProviderContainer(
         overrides: [
-          anilistClientProvider.overrideWithValue(AnilistClient(anilistExecutor)),
+          anilistClientProvider.overrideWithValue(
+            AnilistClient(anilistExecutor),
+          ),
           malClientProvider.overrideWithValue(MalClient(malExecutor)),
           tenraiClientProvider.overrideWithValue(TenraiClient(tenraiExecutor)),
           appDatabaseProvider.overrideWithValue(db),
           providerRegistryProvider.overrideWith((ref) {
             final registry = ProviderRegistry();
-            registry.registerMetadataProvider(ref.watch(anilistProviderInstanceProvider));
-            registry.registerMetadataProvider(ref.watch(malProviderInstanceProvider));
-            registry.registerMetadataProvider(ref.watch(tenraiProviderInstanceProvider));
+            registry.registerMetadataProvider(
+              ref.watch(anilistProviderInstanceProvider),
+            );
+            registry.registerMetadataProvider(
+              ref.watch(malProviderInstanceProvider),
+            );
+            registry.registerMetadataProvider(
+              ref.watch(tenraiProviderInstanceProvider),
+            );
             return registry;
           }),
         ],
@@ -86,7 +101,7 @@ void main() {
 
     test('Registry contains AniList, MAL, and Tenrai', () {
       final registry = container.read(providerRegistryProvider);
-      
+
       final providers = registry.metadataProviders;
       expect(providers.length, 3);
       expect(providers.any((p) => p.identity.providerId == 'anilist'), isTrue);
@@ -98,33 +113,42 @@ void main() {
       anilistExecutor.response = {
         'Page': {
           'media': [
-            {'id': 1, 'title': {'romaji': 'AniList Anime'}}
-          ]
-        }
+            {
+              'id': 1,
+              'title': {'romaji': 'AniList Anime'},
+            },
+          ],
+        },
       };
-      
+
       malExecutor.response = {
         'data': [
           {
-            'node': {'id': 2, 'title': 'MAL Anime'}
-          }
-        ]
+            'node': {'id': 2, 'title': 'MAL Anime'},
+          },
+        ],
       };
-      
+
       tenraiExecutor.response = {
         'pagination': {'last_visible_page': 1, 'has_next_page': false},
         'data': [
-          {'mal_id': 3, 'title': 'Tenrai Anime'}
-        ]
+          {'mal_id': 3, 'title': 'Tenrai Anime'},
+        ],
       };
 
       final orchestrator = container.read(metadataSearchOrchestratorProvider);
       final searchResult = await orchestrator.search('query');
 
       expect(searchResult.allMedia.length, 3);
-      expect(searchResult.allMedia.any((m) => m.title == 'AniList Anime'), isTrue);
+      expect(
+        searchResult.allMedia.any((m) => m.title == 'AniList Anime'),
+        isTrue,
+      );
       expect(searchResult.allMedia.any((m) => m.title == 'MAL Anime'), isTrue);
-      expect(searchResult.allMedia.any((m) => m.title == 'Tenrai Anime'), isTrue);
+      expect(
+        searchResult.allMedia.any((m) => m.title == 'Tenrai Anime'),
+        isTrue,
+      );
       expect(searchResult.failures, isEmpty);
     });
 
@@ -132,25 +156,31 @@ void main() {
       anilistExecutor.response = {
         'Page': {
           'media': [
-            {'id': 1, 'title': {'romaji': 'AniList Anime'}}
-          ]
-        }
+            {
+              'id': 1,
+              'title': {'romaji': 'AniList Anime'},
+            },
+          ],
+        },
       };
-      
+
       malExecutor.error = Exception('MAL API failure');
-      
+
       tenraiExecutor.response = {
         'pagination': {'last_visible_page': 1, 'has_next_page': false},
         'data': [
-          {'mal_id': 3, 'title': 'Tenrai Anime'}
-        ]
+          {'mal_id': 3, 'title': 'Tenrai Anime'},
+        ],
       };
 
       final orchestrator = container.read(metadataSearchOrchestratorProvider);
       final searchResult = await orchestrator.search('query');
 
       expect(searchResult.allMedia.length, 2);
-      expect(searchResult.allMedia.any((m) => m.title == 'AniList Anime'), isTrue);
+      expect(
+        searchResult.allMedia.any((m) => m.title == 'AniList Anime'),
+        isTrue,
+      );
       expect(searchResult.failures.length, 1);
       expect(searchResult.failures.first.provider.providerId, 'mal');
     });
@@ -168,13 +198,10 @@ void main() {
     });
 
     test('MAL metadata can be persisted through MetadataRepository', () async {
-      malExecutor.response = {
-        'id': 99,
-        'title': 'Persistent MAL Anime',
-      };
+      malExecutor.response = {'id': 99, 'title': 'Persistent MAL Anime'};
 
       final repository = container.read(metadataRepositoryProvider);
-      
+
       final media = await repository.getMedia('mal', '99');
       expect(media, isNotNull);
       expect(media!.id, 'mal:99');
@@ -190,13 +217,10 @@ void main() {
         'Media': {
           'id': 123,
           'title': {'romaji': 'Collision AniList'},
-        }
+        },
       };
 
-      malExecutor.response = {
-        'id': 123,
-        'title': 'Collision MAL',
-      };
+      malExecutor.response = {'id': 123, 'title': 'Collision MAL'};
 
       final repository = container.read(metadataRepositoryProvider);
 

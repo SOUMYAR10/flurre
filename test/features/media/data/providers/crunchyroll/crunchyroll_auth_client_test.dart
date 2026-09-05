@@ -54,7 +54,6 @@ class _FakeExecutor implements CrunchyrollAuthExecutor {
     return _response!;
   }
 
-
   @override
   Future<CrunchyrollTokenResponse> refreshAccessToken({
     required String refreshToken,

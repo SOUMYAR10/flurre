@@ -24,7 +24,10 @@ class DefaultMalImportService implements MalImportService {
   }
 
   @override
-  Future<MalImportResult> importData(List<MediaListEntry> data, {bool overwrite = false}) async {
+  Future<MalImportResult> importData(
+    List<MediaListEntry> data, {
+    bool overwrite = false,
+  }) async {
     int importedWatchlist = 0;
     final errors = <String>[];
 
@@ -37,7 +40,7 @@ class DefaultMalImportService implements MalImportService {
               'mal',
               entry.providerMediaId,
             );
-            
+
             final mediaId = cid ?? 'mal:${entry.providerMediaId}';
 
             if (cid == null) {

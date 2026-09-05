@@ -42,12 +42,10 @@ class MediaListEntry {
 
   /// Cached title from the provider for display before resolution.
   final String? title;
-  
+
   final String? posterUrl;
   final DateTime? startedAt;
   final DateTime? completedAt;
-
-
 
   @override
   bool operator ==(Object other) =>

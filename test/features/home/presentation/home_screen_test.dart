@@ -34,17 +34,27 @@ class _FakeHomeRepository implements HomeRepository {
   }
 
   @override
-  Future<List<ContinueWatchingEntry>> getContinueWatching({int limit = 30, int offset = 0}) async {
+  Future<List<ContinueWatchingEntry>> getContinueWatching({
+    int limit = 30,
+    int offset = 0,
+  }) async {
     if (error != null) throw error!;
     if (completer != null) return [];
-    return continueWatching.map((m) => ContinueWatchingEntry(media: m, progress: 0.0)).toList();
+    return continueWatching
+        .map((m) => ContinueWatchingEntry(media: m, progress: 0.0))
+        .toList();
   }
 
   @override
-  Future<List<ContinueWatchingEntry>> getHistory({int limit = 30, int offset = 0}) async {
+  Future<List<ContinueWatchingEntry>> getHistory({
+    int limit = 30,
+    int offset = 0,
+  }) async {
     if (error != null) throw error!;
     if (completer != null) return [];
-    return continueWatching.map((m) => ContinueWatchingEntry(media: m, progress: 0.0)).toList();
+    return continueWatching
+        .map((m) => ContinueWatchingEntry(media: m, progress: 0.0))
+        .toList();
   }
 
   @override
@@ -80,10 +90,14 @@ Widget _buildApp(ProviderContainer container) {
 
 class _FakeMetadataRepository implements MetadataRepository {
   @override
-  Future<Media?> getMedia(String providerId, String providerMediaId, {bool allowRefresh = true}) async {
+  Future<Media?> getMedia(
+    String providerId,
+    String providerMediaId, {
+    bool allowRefresh = true,
+  }) async {
     return null;
   }
-  
+
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }

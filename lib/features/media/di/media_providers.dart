@@ -14,8 +14,6 @@ import '../data/providers/anilist/anilist_provider.dart';
 import '../data/providers/mal/mal_client.dart';
 import '../data/providers/mal/mal_auth_client.dart';
 import '../data/providers/mal/mal_provider.dart';
-import '../data/providers/anidb/anidb_client.dart';
-import '../data/providers/anidb/anidb_provider.dart';
 import '../data/providers/tenrai/tenrai_client.dart';
 import '../data/providers/tenrai/tenrai_provider.dart';
 import '../data/providers/crunchyroll/crunchyroll_auth_client.dart';
@@ -71,7 +69,10 @@ final anilistProviderInstanceProvider = Provider<AnilistProvider>((ref) {
 });
 
 final anilistClientIdProvider = Provider<String>((ref) {
-  return const String.fromEnvironment('ANILIST_CLIENT_ID', defaultValue: 'flurre_anilist');
+  return const String.fromEnvironment(
+    'ANILIST_CLIENT_ID',
+    defaultValue: 'flurre_anilist',
+  );
 });
 
 final anilistClientSecretProvider = Provider<String?>((ref) {
@@ -89,12 +90,14 @@ final anilistAuthClientProvider = Provider<AnilistAuthClient>((ref) {
   );
 });
 
-final anilistAccountProviderInstanceProvider = Provider<AnilistAccountProvider>((ref) {
-  return AnilistAccountProvider(
-    authClient: ref.watch(anilistAuthClientProvider),
-    apiClient: ref.watch(anilistClientProvider),
-  );
-});
+final anilistAccountProviderInstanceProvider = Provider<AnilistAccountProvider>(
+  (ref) {
+    return AnilistAccountProvider(
+      authClient: ref.watch(anilistAuthClientProvider),
+      apiClient: ref.watch(anilistClientProvider),
+    );
+  },
+);
 
 // ── Secure Storage & OAuth ────────────────────────────────────────────────────
 
@@ -152,17 +155,6 @@ final tenraiProviderInstanceProvider = Provider<TenraiProvider>((ref) {
   return TenraiProvider(ref.watch(tenraiClientProvider));
 });
 
-// ── AniDB ─────────────────────────────────────────────────────────────────────
-
-final anidbClientProvider = Provider<AniDbClient>((ref) {
-  final dio = ref.watch(mediaDioProvider);
-  return AniDbClient(dio);
-});
-
-final anidbProviderInstanceProvider = Provider<AniDbProvider>((ref) {
-  return AniDbProvider(ref.watch(anidbClientProvider));
-});
-
 // ── Crunchyroll ───────────────────────────────────────────────────────────────
 
 /// The Crunchyroll web-app client ID (public credential, not a secret).
@@ -208,6 +200,7 @@ final crunchyrollMetadataProviderInstanceProvider =
     Provider<CrunchyrollMetadataProvider>((ref) {
       return CrunchyrollMetadataProvider(
         ref.watch(crunchyrollApiClientProvider),
+        ref.watch(crunchyrollAccountProviderInstanceProvider),
       );
     });
 
@@ -256,10 +249,6 @@ final providerRegistryProvider = Provider<ProviderRegistry>((ref) {
   registry.registerRecommendationProvider(tenrai);
   registry.registerEpisodeMetadataProvider(tenrai);
 
-  final anidb = ref.watch(anidbProviderInstanceProvider);
-  registry.registerMetadataProvider(anidb);
-  registry.registerEpisodeMetadataProvider(anidb);
-
   // Crunchyroll
   final cr = ref.watch(crunchyrollAccountProviderInstanceProvider);
   registry.registerAccountProvider(cr);
@@ -305,12 +294,17 @@ final metadataRepositoryProvider = Provider<MetadataRepository>((ref) {
 
 /// A dynamic provider that lazily fetches metadata for a specific media item.
 /// This allows components like MediaCard to silently fetch missing covers.
-final mediaItemProvider = FutureProvider.family<Media?, String>((ref, id) async {
+final mediaItemProvider = FutureProvider.family<Media?, String>((
+  ref,
+  id,
+) async {
   final idx = id.indexOf(':');
   if (idx == -1) return null;
   final providerId = id.substring(0, idx);
   final providerMediaId = id.substring(idx + 1);
-  return ref.read(metadataRepositoryProvider).getMedia(providerId, providerMediaId);
+  return ref
+      .read(metadataRepositoryProvider)
+      .getMedia(providerId, providerMediaId);
 });
 
 /// [RecommendationRepository] backed by the provider registry.
@@ -330,3 +324,5 @@ final anilistImportServiceProvider = Provider<AnilistImportService>((ref) {
     watchProgressDao: ref.watch(watchProgressDaoProvider),
   );
 });
+
+

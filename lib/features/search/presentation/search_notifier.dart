@@ -56,9 +56,19 @@ class SearchNotifier extends Notifier<SearchState> {
         return;
       }
 
+      final provenance = <String, Set<String>>{};
+      for (final r in resolvedList) {
+        final providers = <String>{
+          ...r.provenance.keys,
+          ...r.media.providerIds.map((p) => p.provider),
+        };
+        provenance[r.media.id] = providers;
+      }
+
       state = SearchSuccess(
         query: trimmed,
         results: allMedia,
+        provenance: provenance,
         hasPartialFailures: aggregated.isPartial,
       );
     } catch (e) {

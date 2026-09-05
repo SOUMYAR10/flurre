@@ -7,7 +7,8 @@ import '../../home/di/home_providers.dart';
 import '../../media/domain/models/continue_watching_entry.dart';
 import '../../../presentation/widgets/continue_watching_card.dart';
 
-class HistoryNotifier extends AutoDisposeAsyncNotifier<List<ContinueWatchingEntry>> {
+class HistoryNotifier
+    extends AutoDisposeAsyncNotifier<List<ContinueWatchingEntry>> {
   bool hasMore = true;
   bool _isLoadingMore = false;
   static const int _limit = 30;
@@ -28,7 +29,10 @@ class HistoryNotifier extends AutoDisposeAsyncNotifier<List<ContinueWatchingEntr
     _isLoadingMore = true;
     try {
       final repo = ref.read(homeRepositoryProvider);
-      final newItems = await repo.getHistory(limit: _limit, offset: currentItems.length);
+      final newItems = await repo.getHistory(
+        limit: _limit,
+        offset: currentItems.length,
+      );
       if (newItems.length < _limit) {
         hasMore = false;
       }
@@ -41,9 +45,11 @@ class HistoryNotifier extends AutoDisposeAsyncNotifier<List<ContinueWatchingEntr
   }
 }
 
-final historyProvider = AsyncNotifierProvider.autoDispose<HistoryNotifier, List<ContinueWatchingEntry>>(
-  HistoryNotifier.new,
-);
+final historyProvider =
+    AsyncNotifierProvider.autoDispose<
+      HistoryNotifier,
+      List<ContinueWatchingEntry>
+    >(HistoryNotifier.new);
 
 class HistoryScreen extends ConsumerStatefulWidget {
   const HistoryScreen({super.key});
@@ -62,7 +68,8 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
   }
 
   void _onScroll() {
-    if (_scrollController.position.pixels >= _scrollController.position.maxScrollExtent - 200) {
+    if (_scrollController.position.pixels >=
+        _scrollController.position.maxScrollExtent - 200) {
       ref.read(historyProvider.notifier).fetchNextPage();
     }
   }
@@ -102,10 +109,14 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
               mainAxisSpacing: 16,
               childAspectRatio: 1.1,
             ),
-            itemCount: items.length + (ref.watch(historyProvider.notifier).hasMore ? 1 : 0),
+            itemCount:
+                items.length +
+                (ref.watch(historyProvider.notifier).hasMore ? 1 : 0),
             itemBuilder: (context, index) {
               if (index == items.length) {
-                return const Center(child: CircularProgressIndicator(color: FlurreColors.primary));
+                return const Center(
+                  child: CircularProgressIndicator(color: FlurreColors.primary),
+                );
               }
               final entry = items[index];
               return LayoutBuilder(
@@ -125,7 +136,9 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
             },
           );
         },
-        loading: () => const Center(child: CircularProgressIndicator(color: FlurreColors.primary)),
+        loading: () => const Center(
+          child: CircularProgressIndicator(color: FlurreColors.primary),
+        ),
         error: (err, stack) => const Center(
           child: Text(
             'Failed to load history.',

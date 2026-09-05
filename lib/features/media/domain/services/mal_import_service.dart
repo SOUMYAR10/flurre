@@ -16,8 +16,11 @@ abstract interface class MalImportService {
   Future<List<MediaListEntry>> fetchData();
 
   /// Processes raw lists into the Flurre database.
-  /// 
+  ///
   /// If [overwrite] is true, existing library items will be updated with
   /// the imported data. Otherwise, existing items are skipped.
-  Future<MalImportResult> importData(List<MediaListEntry> data, {bool overwrite = false});
+  Future<MalImportResult> importData(
+    List<MediaListEntry> data, {
+    bool overwrite = false,
+  });
 }

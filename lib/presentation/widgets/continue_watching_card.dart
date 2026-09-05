@@ -5,7 +5,9 @@ import '../../app/theme/app_dimensions.dart';
 import '../../app/theme/app_text_styles.dart';
 import 'network_image_view.dart';
 import '../../features/media/domain/artwork.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
 import '../../features/media/di/media_providers.dart';
 import '../../features/media/domain/models/continue_watching_entry.dart';
 import '../../features/media/domain/media.dart';
@@ -26,9 +28,10 @@ class ContinueWatchingCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     Media displayMedia = item.media;
-    final isPlaceholderTitle = displayMedia.title == displayMedia.id.split(':').last || 
-                               displayMedia.title == displayMedia.providerIds.firstOrNull?.id;
-                               
+    final isPlaceholderTitle =
+        displayMedia.title == displayMedia.id.split(':').last ||
+        displayMedia.title == displayMedia.providerIds.firstOrNull?.id;
+
     if (displayMedia.artworks.isEmpty || isPlaceholderTitle) {
       final asyncMedia = ref.watch(mediaItemProvider(displayMedia.id));
       if (asyncMedia.hasValue && asyncMedia.value != null) {
@@ -37,12 +40,16 @@ class ContinueWatchingCard extends ConsumerWidget {
     }
 
     final thumbHeight = width / FlurreDimensions.continueCardAspectRatio;
-    final backdropUrl = item.episode?.thumbnail?.source ?? _findBackdropUrl(displayMedia);
-    
+    final backdropUrl =
+        item.episode?.thumbnail?.source ?? _findBackdropUrl(displayMedia);
+
     // Duration remaining text
     String? timeLeftText;
-    if (item.episode?.durationSeconds != null && item.progress > 0 && item.progress < 1.0) {
-      final remainingSecs = (item.episode!.durationSeconds! * (1.0 - item.progress)).round();
+    if (item.episode?.durationSeconds != null &&
+        item.progress > 0 &&
+        item.progress < 1.0) {
+      final remainingSecs =
+          (item.episode!.durationSeconds! * (1.0 - item.progress)).round();
       final mins = (remainingSecs / 60).round();
       timeLeftText = '${mins}m left';
     }
@@ -113,7 +120,10 @@ class ContinueWatchingCard extends ConsumerWidget {
                             bottom: 8,
                             right: 8,
                             child: Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 4,
+                                vertical: 2,
+                              ),
                               color: Colors.black.withValues(alpha: 0.7),
                               child: Text(
                                 timeLeftText,
@@ -135,7 +145,7 @@ class ContinueWatchingCard extends ConsumerWidget {
                               value: item.progress,
                               backgroundColor: FlurreColors.progressTrack,
                               valueColor: const AlwaysStoppedAnimation<Color>(
-                                FlurreColors.primary, 
+                                FlurreColors.primary,
                               ),
                               minHeight: 3,
                             ),
@@ -148,13 +158,17 @@ class ContinueWatchingCard extends ConsumerWidget {
               const SizedBox(height: FlurreDimensions.spaceXS),
               Text(
                 displayMedia.title.toUpperCase(),
-                style: FlurreTextStyles.labelMedium.copyWith(color: FlurreColors.textSecondary, fontSize: 10, fontWeight: FontWeight.bold),
+                style: FlurreTextStyles.labelMedium.copyWith(
+                  color: FlurreColors.textSecondary,
+                  fontSize: 10,
+                  fontWeight: FontWeight.bold,
+                ),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
               ),
               const SizedBox(height: FlurreDimensions.spaceXXS),
               Text(
-                item.episode != null 
+                item.episode != null
                     ? 'E${item.episode!.episodeNumber} \u2022 ${item.episode!.title ?? "Episode ${item.episode!.episodeNumber}"}'
                     : displayMedia.title,
                 style: FlurreTextStyles.labelLarge,

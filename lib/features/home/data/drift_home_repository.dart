@@ -40,9 +40,13 @@ class DriftHomeRepository implements HomeRepository {
   }
 
   @override
-  Future<List<ContinueWatchingEntry>> getHistory({int limit = 30, int offset = 0}) async {
+  Future<List<ContinueWatchingEntry>> getHistory({
+    int limit = 30,
+    int offset = 0,
+  }) async {
     try {
-      final limitedEntries = await watchProgressDao.getRecentUniqueMediaProgress(limit: limit, offset: offset);
+      final limitedEntries = await watchProgressDao
+          .getRecentUniqueMediaProgress(limit: limit, offset: offset);
       if (limitedEntries.isEmpty) return [];
 
       final results = <ContinueWatchingEntry>[];
@@ -63,7 +67,9 @@ class DriftHomeRepository implements HomeRepository {
                   entityType: 'media',
                   entityId: internalId,
                 );
-                final artworks = await _mediaDao.getArtworksForMedia(internalId);
+                final artworks = await _mediaDao.getArtworksForMedia(
+                  internalId,
+                );
                 resolved = MediaMapper.toDomain(
                   data: cached,
                   providerIds: providerIds,
@@ -100,7 +106,8 @@ class DriftHomeRepository implements HomeRepository {
             );
           }
 
-          if (entry.completionState == 'completed' || entry.completionState == 'WatchCompletionState.completed') {
+          if (entry.completionState == 'completed' ||
+              entry.completionState == 'WatchCompletionState.completed') {
             progress = 1.0;
           } else if (entry.positionSeconds > 0) {
             final dur = entry.durationSeconds ?? episode?.durationSeconds;
@@ -115,7 +122,7 @@ class DriftHomeRepository implements HomeRepository {
             progress: progress.clamp(0.0, 1.0),
           );
         });
-        
+
         final chunkResults = await Future.wait(futures);
         results.addAll(chunkResults.whereType<ContinueWatchingEntry>());
       }
@@ -126,9 +133,15 @@ class DriftHomeRepository implements HomeRepository {
   }
 
   @override
-  Future<List<ContinueWatchingEntry>> getContinueWatching({int limit = 30, int offset = 0}) async {
+  Future<List<ContinueWatchingEntry>> getContinueWatching({
+    int limit = 30,
+    int offset = 0,
+  }) async {
     try {
-      final limitedEntries = await watchProgressDao.getContinueWatchingProgress(limit: limit, offset: offset);
+      final limitedEntries = await watchProgressDao.getContinueWatchingProgress(
+        limit: limit,
+        offset: offset,
+      );
       if (limitedEntries.isEmpty) return [];
 
       final results = <ContinueWatchingEntry>[];
@@ -140,16 +153,16 @@ class DriftHomeRepository implements HomeRepository {
           final internalId = entry.mediaId;
           final parts = _parseInternalId(internalId);
           if (parts == null) return null;
-          
+
           Media? resolved;
           try {
             resolved = await metadataRepository.getMedia(
-              parts.$1, 
-              parts.$2, 
+              parts.$1,
+              parts.$2,
               allowRefresh: false,
             );
           } catch (_) {}
-          
+
           if (resolved == null) return null;
 
           Episode? episode;
@@ -172,7 +185,8 @@ class DriftHomeRepository implements HomeRepository {
             );
           }
 
-          if (entry.completionState == 'completed' || entry.completionState == 'WatchCompletionState.completed') {
+          if (entry.completionState == 'completed' ||
+              entry.completionState == 'WatchCompletionState.completed') {
             progress = 1.0;
           } else if (entry.positionSeconds > 0) {
             final dur = entry.durationSeconds ?? episode?.durationSeconds;
@@ -181,19 +195,25 @@ class DriftHomeRepository implements HomeRepository {
             }
           }
 
-          results.add(ContinueWatchingEntry(
-            media: resolved,
-            episode: episode,
-            progress: progress.clamp(0.0, 1.0),
-          ));
+          results.add(
+            ContinueWatchingEntry(
+              media: resolved,
+              episode: episode,
+              progress: progress.clamp(0.0, 1.0),
+            ),
+          );
         });
         await Future.wait(futures);
       }
-      
+
       // Re-sort results to match the original recently-watched order
       results.sort((a, b) {
-        final indexA = limitedEntries.indexWhere((e) => e.mediaId == a.media.id);
-        final indexB = limitedEntries.indexWhere((e) => e.mediaId == b.media.id);
+        final indexA = limitedEntries.indexWhere(
+          (e) => e.mediaId == a.media.id,
+        );
+        final indexB = limitedEntries.indexWhere(
+          (e) => e.mediaId == b.media.id,
+        );
         return indexA.compareTo(indexB);
       });
 
@@ -211,7 +231,7 @@ class DriftHomeRepository implements HomeRepository {
 
       final limitedItems = libraryItems.take(20).toList();
       final results = <Media>[];
-      
+
       // Process in chunks to prevent blocking
       for (var i = 0; i < limitedItems.length; i += 5) {
         final chunk = limitedItems.skip(i).take(5);
@@ -219,12 +239,12 @@ class DriftHomeRepository implements HomeRepository {
           final internalId = item.mediaId;
           final parts = _parseInternalId(internalId);
           if (parts == null) return null;
-          
+
           Media? resolved;
           try {
             resolved = await metadataRepository.getMedia(
-              parts.$1, 
-              parts.$2, 
+              parts.$1,
+              parts.$2,
               allowRefresh: false,
             );
           } catch (_) {}
@@ -240,8 +260,6 @@ class DriftHomeRepository implements HomeRepository {
       return [];
     }
   }
-
-
 
   @override
   Future<List<Media>> getRecentlyWatched() async {

@@ -27,6 +27,7 @@ final class SearchSuccess extends SearchState {
   const SearchSuccess({
     required this.query,
     required this.results,
+    this.provenance = const {},
     this.hasPartialFailures = false,
   });
 
@@ -35,6 +36,9 @@ final class SearchSuccess extends SearchState {
 
   /// Normalized media results across all successful providers.
   final List<Media> results;
+
+  /// Map of media ID to contributing provider names (e.g. {'mal', 'anilist'}).
+  final Map<String, Set<String>> provenance;
 
   /// True when some (but not all) providers failed.
   /// The UI may choose to show a subtle warning.
@@ -59,3 +63,4 @@ final class SearchError extends SearchState {
   /// User-friendly error message.
   final String message;
 }
+

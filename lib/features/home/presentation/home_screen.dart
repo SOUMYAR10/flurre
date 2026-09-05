@@ -28,18 +28,18 @@ class HomeScreen extends ConsumerWidget {
       body: SafeArea(
         child: switch (homeState) {
           HomeLoading() => const Center(
-              child: CircularProgressIndicator(color: FlurreColors.primary),
-            ),
+            child: CircularProgressIndicator(color: FlurreColors.primary),
+          ),
           HomeError(:final message) => ErrorStateView(
-              message: message,
-              onRetry: () => ref.read(homeNotifierProvider.notifier).retry(),
-            ),
+            message: message,
+            onRetry: () => ref.read(homeNotifierProvider.notifier).retry(),
+          ),
           HomeLoaded(
             :final featured,
             :final continueWatching,
             :final watchlist,
             :final recentlyWatched,
-            :final discover
+            :final discover,
           ) =>
             SingleChildScrollView(
               child: Column(
@@ -122,4 +122,4 @@ class _HomeHeader extends StatelessWidget {
       ),
     );
   }
-}
+}

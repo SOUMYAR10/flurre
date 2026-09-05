@@ -327,8 +327,11 @@ class CrunchyrollWatchlistItem {
 
     return CrunchyrollWatchlistItem(
       id: (json['id'] ?? panel['id'] ?? '') as String,
-      title: (seriesMeta['series_title'] ?? seriesMeta['title'] ?? panel['title']) as String?,
-      seriesId: (seriesMeta['series_id'] ?? json['id'] ?? panel['id']) as String?,
+      title:
+          (seriesMeta['series_title'] ?? seriesMeta['title'] ?? panel['title'])
+              as String?,
+      seriesId:
+          (seriesMeta['series_id'] ?? json['id'] ?? panel['id']) as String?,
       thumbnail: thumb,
       episodeCount: seriesMeta['episode_count'] as int?,
       newContentCount: json['new_content'] as int?,

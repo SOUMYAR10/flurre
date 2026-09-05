@@ -1,3 +1,4 @@
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -93,7 +94,9 @@ class SettingsScreen extends ConsumerWidget {
                     onDisconnect: () async {
                       if (provider is CrunchyrollAccountProvider) {
                         try {
-                          final importService = ref.read(crunchyrollImportServiceProvider);
+                          final importService = ref.read(
+                            crunchyrollImportServiceProvider,
+                          );
                           await importService.clearAllImportedData();
                         } catch (_) {}
                       }
@@ -103,10 +106,10 @@ class SettingsScreen extends ConsumerWidget {
                     onImport: provider is CrunchyrollAccountProvider
                         ? () => _showImportDialog(context, ref)
                         : provider.identity.providerId == 'mal'
-                            ? () => _runMalImport(context, ref)
-                            : provider.identity.providerId == 'anilist'
-                                ? () => _runAnilistImport(context, ref)
-                                : null,
+                        ? () => _runMalImport(context, ref)
+                        : provider.identity.providerId == 'anilist'
+                        ? () => _runAnilistImport(context, ref)
+                        : null,
                   );
                 } else {
                   return _DisconnectedView(
@@ -120,6 +123,13 @@ class SettingsScreen extends ConsumerWidget {
                 'Error loading account state: ${err is AppError ? err.message : err}',
               ),
             ),
+            const SizedBox(height: 32),
+            const Divider(),
+            Text(
+              'Developer Options',
+              style: Theme.of(context).textTheme.titleLarge,
+            ),
+            const SizedBox(height: 16),
           ],
         ),
       ),
@@ -135,20 +145,24 @@ class SettingsScreen extends ConsumerWidget {
     try {
       if (provider is CrunchyrollAccountProvider) {
         await _showCrunchyrollCookieDialog(context, ref, provider);
-      } else if (provider.identity.providerId == 'mal' || provider.identity.providerId == 'anilist') {
+      } else if (provider.identity.providerId == 'mal' ||
+          provider.identity.providerId == 'anilist') {
         await (provider as dynamic).connect();
         ref.invalidate(accountUsersProvider);
         if (context.mounted) {
           scaffold.showSnackBar(
-            SnackBar(content: Text('${provider.identity.displayName} connected!')),
+            SnackBar(
+              content: Text('${provider.identity.displayName} connected!'),
+            ),
           );
         }
       }
     } catch (e) {
       if (context.mounted) {
         final msg = e.toString().replaceAll('Exception: ', '');
-        scaffold
-            .showSnackBar(SnackBar(content: Text('Failed to connect: $msg')));
+        scaffold.showSnackBar(
+          SnackBar(content: Text('Failed to connect: $msg')),
+        );
       }
     }
   }
@@ -256,10 +270,18 @@ class SettingsScreen extends ConsumerWidget {
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Import from MAL'),
-        content: const Text('Do you want to overwrite existing matching entries in your library with MAL data (migration mode), or skip items already in your library?'),
+        content: const Text(
+          'Do you want to overwrite existing matching entries in your library with MAL data (migration mode), or skip items already in your library?',
+        ),
         actions: [
-          TextButton(onPressed: () => Navigator.of(context).pop(false), child: const Text('Skip existing')),
-          FilledButton(onPressed: () => Navigator.of(context).pop(true), child: const Text('Overwrite (Migrate)')),
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Skip existing'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: const Text('Overwrite (Migrate)'),
+          ),
         ],
       ),
     );
@@ -267,9 +289,9 @@ class SettingsScreen extends ConsumerWidget {
     if (overwrite == null) return;
 
     if (context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Starting MAL import...')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Starting MAL import...')));
     }
     try {
       final service = ref.read(malImportServiceProvider);
@@ -286,9 +308,8 @@ class SettingsScreen extends ConsumerWidget {
       }
     } catch (e) {
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('MAL Import failed: $e')),
-        );
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('MAL Import failed: $e')));
       }
     }
   }
@@ -298,10 +319,18 @@ class SettingsScreen extends ConsumerWidget {
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Import from AniList'),
-        content: const Text('Do you want to overwrite existing matching entries in your library with AniList data (migration mode), or skip items already in your library?'),
+        content: const Text(
+          'Do you want to overwrite existing matching entries in your library with AniList data (migration mode), or skip items already in your library?',
+        ),
         actions: [
-          TextButton(onPressed: () => Navigator.of(context).pop(false), child: const Text('Skip existing')),
-          FilledButton(onPressed: () => Navigator.of(context).pop(true), child: const Text('Overwrite (Migrate)')),
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Skip existing'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: const Text('Overwrite (Migrate)'),
+          ),
         ],
       ),
     );
@@ -328,9 +357,8 @@ class SettingsScreen extends ConsumerWidget {
       }
     } catch (e) {
       if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('AniList Import failed: $e')),
-        );
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('AniList Import failed: $e')));
       }
     }
   }
@@ -701,3 +729,5 @@ class _Row extends StatelessWidget {
     );
   }
 }
+
+

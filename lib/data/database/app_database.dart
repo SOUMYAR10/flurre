@@ -69,7 +69,7 @@ class AppDatabase extends _$AppDatabase {
   static final AppDatabase instance = AppDatabase._();
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -93,3 +93,5 @@ class AppDatabase extends _$AppDatabase {
     return driftDatabase(name: AppConstants.databaseName);
   }
 }
+
+

@@ -36,13 +36,13 @@ class _FakeExecutor implements AnilistExecutor {
 
 /// Builds a fake AniList Page response wrapping a list of raw media maps.
 Map<String, dynamic> _pageResponse(List<Map<String, dynamic>> mediaList) => {
-      'Page': {'media': mediaList},
-    };
+  'Page': {'media': mediaList},
+};
 
 /// Builds a fake single-media response.
 Map<String, dynamic> _mediaResponse(Map<String, dynamic> media) => {
-      'Media': media,
-    };
+  'Media': media,
+};
 
 /// Dio adapter returning canned responses without touching the network.
 class _StubAdapter implements HttpClientAdapter {
@@ -71,11 +71,14 @@ class _StubAdapter implements HttpClientAdapter {
     lastRequestBody = rawBody is String
         ? jsonDecode(rawBody) as Map<String, dynamic>
         : Map<String, dynamic>.from(rawBody! as Map);
-    final content =
-        payload is String ? payload as String : jsonEncode(payload);
-    return ResponseBody.fromString(content, statusCode, headers: {
-      Headers.contentTypeHeader: [Headers.jsonContentType],
-    });
+    final content = payload is String ? payload as String : jsonEncode(payload);
+    return ResponseBody.fromString(
+      content,
+      statusCode,
+      headers: {
+        Headers.contentTypeHeader: [Headers.jsonContentType],
+      },
+    );
   }
 
   @override
@@ -105,40 +108,32 @@ Map<String, dynamic> _sampleMediaJson({
   String? format = 'TV',
   int? episodes = 25,
   int? duration = 24,
-}) =>
-    {
-      'id': id,
-      'title': {
-        'romaji': romaji,
-        'english': english,
-        'native': native,
-      },
-      'synonyms': synonyms,
-      'description': description,
-      'coverImage': {
-        'large': coverLarge,
-        'extraLarge': coverExtraLarge,
-      },
-      'bannerImage': bannerImage,
-      'genres': genres,
-      'averageScore': averageScore,
-      'seasonYear': seasonYear,
-      'status': status,
-      'format': format,
-      'episodes': episodes,
-      'duration': duration,
-    };
+}) => {
+  'id': id,
+  'title': {'romaji': romaji, 'english': english, 'native': native},
+  'synonyms': synonyms,
+  'description': description,
+  'coverImage': {'large': coverLarge, 'extraLarge': coverExtraLarge},
+  'bannerImage': bannerImage,
+  'genres': genres,
+  'averageScore': averageScore,
+  'seasonYear': seasonYear,
+  'status': status,
+  'format': format,
+  'episodes': episodes,
+  'duration': duration,
+};
 
 Map<String, dynamic> _sampleMediaJsonWithAiring({int id = 2}) => {
-      ..._sampleMediaJson(id: id, episodes: 3),
-      'airingSchedule': {
-        'nodes': [
-          {'episode': 1, 'airingAt': 1680000000},
-          {'episode': 2, 'airingAt': 1680604800},
-          {'episode': 3, 'airingAt': 1681209600},
-        ],
-      },
-    };
+  ..._sampleMediaJson(id: id, episodes: 3),
+  'airingSchedule': {
+    'nodes': [
+      {'episode': 1, 'airingAt': 1680000000},
+      {'episode': 2, 'airingAt': 1680604800},
+      {'episode': 3, 'airingAt': 1681209600},
+    ],
+  },
+};
 
 AnilistProvider _providerWith({
   Map<String, dynamic>? response,
@@ -203,8 +198,9 @@ void main() {
 
     test('advertises recommendations capability', () {
       expect(
-        provider.identity.capabilities
-            .contains(ProviderCapability.recommendations),
+        provider.identity.capabilities.contains(
+          ProviderCapability.recommendations,
+        ),
         isTrue,
       );
     });
@@ -218,8 +214,9 @@ void main() {
 
     test('does NOT advertise sourceDiscovery capability', () {
       expect(
-        provider.identity.capabilities
-            .contains(ProviderCapability.sourceDiscovery),
+        provider.identity.capabilities.contains(
+          ProviderCapability.sourceDiscovery,
+        ),
         isFalse,
       );
     });
@@ -268,9 +265,7 @@ void main() {
     });
 
     test('returns empty list when API returns no media', () async {
-      final provider = _providerWith(
-        response: _pageResponse([]),
-      );
+      final provider = _providerWith(response: _pageResponse([]));
       final results = await provider.search('xyzxyzxyz');
       expect(results, isEmpty);
     });
@@ -279,10 +274,7 @@ void main() {
       final provider = _providerWith(
         error: const NetworkError('AniList: timeout'),
       );
-      expect(
-        () => provider.search('attack'),
-        throwsA(isA<NetworkError>()),
-      );
+      expect(() => provider.search('attack'), throwsA(isA<NetworkError>()));
     });
   });
 
@@ -319,11 +311,13 @@ void main() {
 
   group('AnilistMapper — alternate titles', () {
     test('excludes canonical title from alternates', () {
-      final dto = AnilistMedia.fromJson(_sampleMediaJson(
-        english: 'Attack on Titan',
-        romaji: 'Shingeki no Kyojin',
-        native: '進撃の巨人',
-      ));
+      final dto = AnilistMedia.fromJson(
+        _sampleMediaJson(
+          english: 'Attack on Titan',
+          romaji: 'Shingeki no Kyojin',
+          native: '進撃の巨人',
+        ),
+      );
       final media = AnilistMapper.toMedia(dto);
 
       // Canonical is English; alternates must not repeat it.
@@ -334,27 +328,29 @@ void main() {
     });
 
     test('includes synonyms in alternate titles', () {
-      final dto = AnilistMedia.fromJson(_sampleMediaJson(
-        english: 'AoT',
-        synonyms: ['Titan no Shingeki', 'SnK'],
-      ));
+      final dto = AnilistMedia.fromJson(
+        _sampleMediaJson(
+          english: 'AoT',
+          synonyms: ['Titan no Shingeki', 'SnK'],
+        ),
+      );
       final media = AnilistMapper.toMedia(dto);
       expect(media.alternateTitles, contains('Titan no Shingeki'));
       expect(media.alternateTitles, contains('SnK'));
     });
 
     test('falls back to romaji when English is null', () {
-      final dto = AnilistMedia.fromJson(_sampleMediaJson(
-        english: null,
-        romaji: 'Kimetsu no Yaiba',
-      ));
+      final dto = AnilistMedia.fromJson(
+        _sampleMediaJson(english: null, romaji: 'Kimetsu no Yaiba'),
+      );
       final media = AnilistMapper.toMedia(dto);
       expect(media.title, 'Kimetsu no Yaiba');
     });
 
     test('falls back to native when English and romaji are null', () {
       final dto = AnilistMedia.fromJson(
-          _sampleMediaJson(english: null, romaji: null, native: '鬼滅の刃'));
+        _sampleMediaJson(english: null, romaji: null, native: '鬼滅の刃'),
+      );
       final media = AnilistMapper.toMedia(dto);
       expect(media.title, '鬼滅の刃');
     });
@@ -367,8 +363,9 @@ void main() {
       final dto = AnilistMedia.fromJson(_sampleMediaJson());
       final media = AnilistMapper.toMedia(dto);
 
-      final poster =
-          media.artworks.where((a) => a.type == ArtworkType.poster).toList();
+      final poster = media.artworks
+          .where((a) => a.type == ArtworkType.poster)
+          .toList();
       expect(poster, hasLength(1));
       expect(poster.first.source, 'https://img.anilist.co/xl.jpg');
       expect(poster.first.providerHint, 'anilist');
@@ -378,41 +375,43 @@ void main() {
       final dto = AnilistMedia.fromJson(_sampleMediaJson());
       final media = AnilistMapper.toMedia(dto);
 
-      final banners =
-          media.artworks.where((a) => a.type == ArtworkType.banner).toList();
+      final banners = media.artworks
+          .where((a) => a.type == ArtworkType.banner)
+          .toList();
       expect(banners, hasLength(1));
       expect(banners.first.source, 'https://img.anilist.co/banner.jpg');
     });
 
     test('falls back to large cover when extraLarge is null', () {
-      final dto = AnilistMedia.fromJson(_sampleMediaJson(
-        coverExtraLarge: null,
-        coverLarge: 'https://img.anilist.co/large.jpg',
-      ));
+      final dto = AnilistMedia.fromJson(
+        _sampleMediaJson(
+          coverExtraLarge: null,
+          coverLarge: 'https://img.anilist.co/large.jpg',
+        ),
+      );
       final media = AnilistMapper.toMedia(dto);
 
-      final poster =
-          media.artworks.where((a) => a.type == ArtworkType.poster).first;
+      final poster = media.artworks
+          .where((a) => a.type == ArtworkType.poster)
+          .first;
       expect(poster.source, 'https://img.anilist.co/large.jpg');
     });
 
     test('no poster artwork when both cover URLs are null', () {
       final dto = AnilistMedia.fromJson(
-          _sampleMediaJson(coverExtraLarge: null, coverLarge: null));
+        _sampleMediaJson(coverExtraLarge: null, coverLarge: null),
+      );
       final media = AnilistMapper.toMedia(dto);
 
-      final posters =
-          media.artworks.where((a) => a.type == ArtworkType.poster);
+      final posters = media.artworks.where((a) => a.type == ArtworkType.poster);
       expect(posters, isEmpty);
     });
 
     test('no banner artwork when bannerImage is null', () {
-      final dto =
-          AnilistMedia.fromJson(_sampleMediaJson(bannerImage: null));
+      final dto = AnilistMedia.fromJson(_sampleMediaJson(bannerImage: null));
       final media = AnilistMapper.toMedia(dto);
 
-      final banners =
-          media.artworks.where((a) => a.type == ArtworkType.banner);
+      final banners = media.artworks.where((a) => a.type == ArtworkType.banner);
       expect(banners, isEmpty);
     });
   });
@@ -437,8 +436,7 @@ void main() {
     });
 
     test('rating is null when averageScore is null', () {
-      final dto =
-          AnilistMedia.fromJson(_sampleMediaJson(averageScore: null));
+      final dto = AnilistMedia.fromJson(_sampleMediaJson(averageScore: null));
       final media = AnilistMapper.toMedia(dto);
       expect(media.rating, isNull);
     });
@@ -451,8 +449,7 @@ void main() {
     });
 
     test('score 100 maps to normalized 10.0', () {
-      final dto =
-          AnilistMedia.fromJson(_sampleMediaJson(averageScore: 100));
+      final dto = AnilistMedia.fromJson(_sampleMediaJson(averageScore: 100));
       final media = AnilistMapper.toMedia(dto);
       expect(media.rating!.normalized, closeTo(10.0, 0.001));
     });
@@ -462,32 +459,29 @@ void main() {
 
   group('AnilistMapper — status', () {
     test('FINISHED → MediaStatus.completed', () {
-      final dto =
-          AnilistMedia.fromJson(_sampleMediaJson(status: 'FINISHED'));
+      final dto = AnilistMedia.fromJson(_sampleMediaJson(status: 'FINISHED'));
       expect(AnilistMapper.toMedia(dto).status, MediaStatus.completed);
     });
 
     test('RELEASING → MediaStatus.ongoing', () {
-      final dto =
-          AnilistMedia.fromJson(_sampleMediaJson(status: 'RELEASING'));
+      final dto = AnilistMedia.fromJson(_sampleMediaJson(status: 'RELEASING'));
       expect(AnilistMapper.toMedia(dto).status, MediaStatus.ongoing);
     });
 
     test('NOT_YET_RELEASED → MediaStatus.upcoming', () {
       final dto = AnilistMedia.fromJson(
-          _sampleMediaJson(status: 'NOT_YET_RELEASED'));
+        _sampleMediaJson(status: 'NOT_YET_RELEASED'),
+      );
       expect(AnilistMapper.toMedia(dto).status, MediaStatus.upcoming);
     });
 
     test('CANCELLED → MediaStatus.cancelled', () {
-      final dto =
-          AnilistMedia.fromJson(_sampleMediaJson(status: 'CANCELLED'));
+      final dto = AnilistMedia.fromJson(_sampleMediaJson(status: 'CANCELLED'));
       expect(AnilistMapper.toMedia(dto).status, MediaStatus.cancelled);
     });
 
     test('HIATUS → MediaStatus.hiatus', () {
-      final dto =
-          AnilistMedia.fromJson(_sampleMediaJson(status: 'HIATUS'));
+      final dto = AnilistMedia.fromJson(_sampleMediaJson(status: 'HIATUS'));
       expect(AnilistMapper.toMedia(dto).status, MediaStatus.hiatus);
     });
 
@@ -497,8 +491,9 @@ void main() {
     });
 
     test('unrecognized status string → MediaStatus.unknown', () {
-      final dto =
-          AnilistMedia.fromJson(_sampleMediaJson(status: 'FUTURE_VALUE'));
+      final dto = AnilistMedia.fromJson(
+        _sampleMediaJson(status: 'FUTURE_VALUE'),
+      );
       expect(AnilistMapper.toMedia(dto).status, MediaStatus.unknown);
     });
   });
@@ -507,8 +502,7 @@ void main() {
 
   group('AnilistMapper — episodes', () {
     test('builds episodes from airing schedule with air dates', () {
-      final dto =
-          AnilistMedia.fromJson(_sampleMediaJsonWithAiring(id: 2));
+      final dto = AnilistMedia.fromJson(_sampleMediaJsonWithAiring(id: 2));
       final episodes = AnilistMapper.toEpisodes(dto);
 
       expect(episodes, hasLength(3));
@@ -518,16 +512,14 @@ void main() {
     });
 
     test('air dates are parsed from Unix timestamp correctly', () {
-      final dto =
-          AnilistMedia.fromJson(_sampleMediaJsonWithAiring(id: 2));
+      final dto = AnilistMedia.fromJson(_sampleMediaJsonWithAiring(id: 2));
       final episodes = AnilistMapper.toEpisodes(dto);
       // airingAt: 1680000000 → 2023-03-28
       expect(episodes.first.airDate!.year, 2023);
     });
 
     test('falls back to episode count when no airing schedule', () {
-      final dto =
-          AnilistMedia.fromJson(_sampleMediaJson(episodes: 12));
+      final dto = AnilistMedia.fromJson(_sampleMediaJson(episodes: 12));
       final episodes = AnilistMapper.toEpisodes(dto);
 
       expect(episodes, hasLength(12));
@@ -550,10 +542,7 @@ void main() {
       final dto = AnilistMedia.fromJson(json);
       final episodes = AnilistMapper.toEpisodes(dto);
 
-      expect(
-        episodes.map((e) => e.episodeNumber).toList(),
-        [1, 2, 3],
-      );
+      expect(episodes.map((e) => e.episodeNumber).toList(), [1, 2, 3]);
     });
 
     test('returns empty list when episodes and schedule are both absent', () {
@@ -577,8 +566,11 @@ void main() {
 
       expect(episodes, hasLength(12));
       expect(episodes.first.episodeNumber, 1);
-      expect(episodes.first.airDate, isNull,
-          reason: 'fallback skeleton episodes carry no air dates');
+      expect(
+        episodes.first.airDate,
+        isNull,
+        reason: 'fallback skeleton episodes carry no air dates',
+      );
     });
 
     test('tail-only schedule with unknown count returns empty list', () {
@@ -594,23 +586,26 @@ void main() {
       expect(AnilistMapper.toEpisodes(AnilistMedia.fromJson(json)), isEmpty);
     });
 
-    test('schedule covering series start is used even with episode 0 nodes', () {
-      // Episode 0 is used by AniList for recap/special airings.
-      final json = {
-        ..._sampleMediaJson(id: 6, episodes: null),
-        'airingSchedule': {
-          'nodes': [
-            {'episode': 1, 'airingAt': 1680000000},
-            {'episode': 0, 'airingAt': 1679900000},
-            {'episode': 2, 'airingAt': 1680604800},
-          ],
-        },
-      };
-      final episodes = AnilistMapper.toEpisodes(AnilistMedia.fromJson(json));
+    test(
+      'schedule covering series start is used even with episode 0 nodes',
+      () {
+        // Episode 0 is used by AniList for recap/special airings.
+        final json = {
+          ..._sampleMediaJson(id: 6, episodes: null),
+          'airingSchedule': {
+            'nodes': [
+              {'episode': 1, 'airingAt': 1680000000},
+              {'episode': 0, 'airingAt': 1679900000},
+              {'episode': 2, 'airingAt': 1680604800},
+            ],
+          },
+        };
+        final episodes = AnilistMapper.toEpisodes(AnilistMedia.fromJson(json));
 
-      expect(episodes.map((e) => e.episodeNumber), containsAll([0, 1, 2]));
-      expect(episodes.first.airDate, isNotNull);
-    });
+        expect(episodes.map((e) => e.episodeNumber), containsAll([0, 1, 2]));
+        expect(episodes.first.airDate, isNotNull);
+      },
+    );
 
     test('episode IDs include provider and episode number', () {
       final dto = AnilistMedia.fromJson(_sampleMediaJson(episodes: 1));
@@ -641,30 +636,24 @@ void main() {
 
   group('AnilistProvider — GraphQL error handling', () {
     test('search propagates NetworkError on GraphQL error', () async {
-      final provider =
-          _providerWith(error: const NetworkError('AniList: Not Found'));
-      expect(
-        () => provider.search('query'),
-        throwsA(isA<NetworkError>()),
+      final provider = _providerWith(
+        error: const NetworkError('AniList: Not Found'),
       );
+      expect(() => provider.search('query'), throwsA(isA<NetworkError>()));
     });
 
     test('getMedia propagates NetworkError on GraphQL error', () async {
-      final provider =
-          _providerWith(error: const NetworkError('AniList: rate limited'));
-      expect(
-        () => provider.getMedia('1'),
-        throwsA(isA<NetworkError>()),
+      final provider = _providerWith(
+        error: const NetworkError('AniList: rate limited'),
       );
+      expect(() => provider.getMedia('1'), throwsA(isA<NetworkError>()));
     });
 
     test('getTrending propagates NetworkError on failure', () async {
-      final provider =
-          _providerWith(error: const NetworkError('AniList: timeout'));
-      expect(
-        () => provider.getTrending(),
-        throwsA(isA<NetworkError>()),
+      final provider = _providerWith(
+        error: const NetworkError('AniList: timeout'),
       );
+      expect(() => provider.getTrending(), throwsA(isA<NetworkError>()));
     });
   });
 
@@ -672,11 +661,10 @@ void main() {
 
   group('AnilistProvider — HTTP failure handling', () {
     test('unknown error is wrapped as AppError', () async {
-      final provider = _providerWith(error: const UnknownError('connection reset'));
-      expect(
-        () => provider.search('test'),
-        throwsA(isA<AppError>()),
+      final provider = _providerWith(
+        error: const UnknownError('connection reset'),
       );
+      expect(() => provider.search('test'), throwsA(isA<AppError>()));
     });
   });
 
@@ -685,26 +673,24 @@ void main() {
   group('AnilistMapper — missing optional fields', () {
     test('description HTML is stripped', () {
       final dto = AnilistMedia.fromJson(
-          _sampleMediaJson(description: '<b>Bold</b> text &amp; more.'));
+        _sampleMediaJson(description: '<b>Bold</b> text &amp; more.'),
+      );
       final media = AnilistMapper.toMedia(dto);
       expect(media.description, 'Bold text & more.');
     });
 
     test('null description maps to null', () {
-      final dto =
-          AnilistMedia.fromJson(_sampleMediaJson(description: null));
+      final dto = AnilistMedia.fromJson(_sampleMediaJson(description: null));
       expect(AnilistMapper.toMedia(dto).description, isNull);
     });
 
     test('null seasonYear maps to null releaseYear', () {
-      final dto =
-          AnilistMedia.fromJson(_sampleMediaJson(seasonYear: null));
+      final dto = AnilistMedia.fromJson(_sampleMediaJson(seasonYear: null));
       expect(AnilistMapper.toMedia(dto).releaseYear, isNull);
     });
 
     test('null episodes maps to null totalEpisodeCount', () {
-      final dto =
-          AnilistMedia.fromJson(_sampleMediaJson(episodes: null));
+      final dto = AnilistMedia.fromJson(_sampleMediaJson(episodes: null));
       expect(AnilistMapper.toMedia(dto).totalEpisodeCount, isNull);
     });
 
@@ -748,7 +734,10 @@ void main() {
       );
       final results = await provider.getTrending(limit: 2);
       expect(results, hasLength(2));
-      expect(results.map((m) => m.title), containsAll(['Trending A', 'Trending B']));
+      expect(
+        results.map((m) => m.title),
+        containsAll(['Trending A', 'Trending B']),
+      );
     });
 
     test('getPopular returns mapped Media list', () async {
@@ -784,8 +773,9 @@ void main() {
 
     test('getRecommended returns empty list (requires auth)', () async {
       // Should never call the API, so error executor would surface any bug.
-      final provider =
-          _providerWith(error: const NetworkError('Should not call'));
+      final provider = _providerWith(
+        error: const NetworkError('Should not call'),
+      );
       final results = await provider.getRecommended();
       expect(results, isEmpty);
     });
@@ -819,18 +809,21 @@ void main() {
       expect(registry.episodeMetadataProviders, hasLength(1));
     });
 
-    test('same AnilistProvider instance can register in all three categories', () {
-      final registry = ProviderRegistry();
-      final provider = _providerWith(response: {});
-      registry
-        ..registerMetadataProvider(provider)
-        ..registerRecommendationProvider(provider)
-        ..registerEpisodeMetadataProvider(provider);
+    test(
+      'same AnilistProvider instance can register in all three categories',
+      () {
+        final registry = ProviderRegistry();
+        final provider = _providerWith(response: {});
+        registry
+          ..registerMetadataProvider(provider)
+          ..registerRecommendationProvider(provider)
+          ..registerEpisodeMetadataProvider(provider);
 
-      expect(registry.metadataProviders, hasLength(1));
-      expect(registry.recommendationProviders, hasLength(1));
-      expect(registry.episodeMetadataProviders, hasLength(1));
-    });
+        expect(registry.metadataProviders, hasLength(1));
+        expect(registry.recommendationProviders, hasLength(1));
+        expect(registry.episodeMetadataProviders, hasLength(1));
+      },
+    );
 
     test('registry finds anilist by ID after registration', () {
       final registry = ProviderRegistry();
@@ -846,8 +839,9 @@ void main() {
       final provider = _providerWith(response: {});
       registry.registerMetadataProvider(provider);
 
-      final searchProviders =
-          registry.metadataProvidersFor(ProviderCapability.search);
+      final searchProviders = registry.metadataProvidersFor(
+        ProviderCapability.search,
+      );
       expect(searchProviders, hasLength(1));
       expect(searchProviders.first.identity.providerId, 'anilist');
     });
@@ -878,8 +872,7 @@ void main() {
     });
 
     test('parses airing schedule nodes', () {
-      final dto =
-          AnilistMedia.fromJson(_sampleMediaJsonWithAiring(id: 5));
+      final dto = AnilistMedia.fromJson(_sampleMediaJsonWithAiring(id: 5));
       expect(dto.airingSchedule?.nodes, hasLength(3));
       expect(dto.airingSchedule?.nodes.first.episode, 1);
     });
@@ -896,9 +889,13 @@ void main() {
     test('sends GraphQL variables nested under "variables" key', () async {
       // Regression: AniList silently ignores variables flattened into the
       // top-level body and applies defaults instead.
-      final adapter = _StubAdapter(payload: {
-        'data': {'Page': {'media': []}},
-      });
+      final adapter = _StubAdapter(
+        payload: {
+          'data': {
+            'Page': {'media': []},
+          },
+        },
+      );
       await _clientWith(adapter).searchMedia('cowboy bebop', perPage: 5);
 
       final body = adapter.lastRequestBody!;
@@ -914,53 +911,72 @@ void main() {
   });
 
   group('DioAnilistExecutor — response/error handling', () {
-    test('404 "Not Found." resolves to empty data (getMedia → null)',
-        () async {
-      final adapter = _StubAdapter(statusCode: 404, payload: {
-        'errors': [
-          {'message': 'Not Found.', 'status': 404},
-        ],
-        'data': {'Media': null},
-      });
+    test('404 "Not Found." resolves to empty data (getMedia → null)', () async {
+      final adapter = _StubAdapter(
+        statusCode: 404,
+        payload: {
+          'errors': [
+            {'message': 'Not Found.', 'status': 404},
+          ],
+          'data': {'Media': null},
+        },
+      );
       final media = await _clientWith(adapter).getMedia(99999999);
       expect(media, isNull);
     });
 
     test('400 validation error surfaces the GraphQL message', () async {
-      final adapter = _StubAdapter(statusCode: 400, payload: {
-        'errors': [
-          {
-            'message':
-                'Field "media" argument "sort" requires type MediaSort.',
-            'status': 400,
-          },
-        ],
-        'data': null,
-      });
+      final adapter = _StubAdapter(
+        statusCode: 400,
+        payload: {
+          'errors': [
+            {
+              'message':
+                  'Field "media" argument "sort" requires type MediaSort.',
+              'status': 400,
+            },
+          ],
+          'data': null,
+        },
+      );
       await expectLater(
         _clientWith(adapter).getTrending(),
-        throwsA(isA<NetworkError>()
-            .having((e) => e.message, 'message', contains('MediaSort'))),
+        throwsA(
+          isA<NetworkError>().having(
+            (e) => e.message,
+            'message',
+            contains('MediaSort'),
+          ),
+        ),
       );
     });
 
     test('HTTP 200 carrying an errors array throws NetworkError', () async {
-      final adapter = _StubAdapter(payload: {
-        'errors': [
-          {'message': 'Something broke.', 'status': 500},
-        ],
-        'data': null,
-      });
+      final adapter = _StubAdapter(
+        payload: {
+          'errors': [
+            {'message': 'Something broke.', 'status': 500},
+          ],
+          'data': null,
+        },
+      );
       await expectLater(
         _clientWith(adapter).getPopular(),
-        throwsA(isA<NetworkError>()
-            .having((e) => e.message, 'message', contains('Something broke.'))),
+        throwsA(
+          isA<NetworkError>().having(
+            (e) => e.message,
+            'message',
+            contains('Something broke.'),
+          ),
+        ),
       );
     });
 
     test('non-JSON body throws NetworkError instead of crashing', () async {
-      final adapter =
-          _StubAdapter(statusCode: 502, payload: '<html>Bad Gateway</html>');
+      final adapter = _StubAdapter(
+        statusCode: 502,
+        payload: '<html>Bad Gateway</html>',
+      );
       await expectLater(
         _clientWith(adapter).getRecentlyUpdated(),
         throwsA(isA<NetworkError>()),

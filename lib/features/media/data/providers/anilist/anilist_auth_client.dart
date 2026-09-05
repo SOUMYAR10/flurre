@@ -1,8 +1,6 @@
-
 import 'dart:math';
 
 import 'package:dio/dio.dart';
-
 
 import '../../../../../core/auth/oauth_client.dart';
 import '../../../../../core/storage/secure_storage.dart';
@@ -34,7 +32,9 @@ class AnilistAuthClient {
 
   Future<void> connect() async {
     if (clientSecret == null || clientSecret!.isEmpty) {
-      throw Exception('Missing ANILIST_CLIENT_SECRET. Please provide it via --dart-define=ANILIST_CLIENT_SECRET=<your_secret>');
+      throw Exception(
+        'Missing ANILIST_CLIENT_SECRET. Please provide it via --dart-define=ANILIST_CLIENT_SECRET=<your_secret>',
+      );
     }
     await _connectWithCode();
   }
@@ -43,12 +43,14 @@ class AnilistAuthClient {
     final cfg = oauthClient.callbackConfig;
     final state = _generateState();
 
-    final uri = Uri.parse(_authUrl).replace(queryParameters: {
-      'client_id': clientId,
-      'redirect_uri': cfg.redirectUri,
-      'response_type': 'code',
-      'state': state,
-    });
+    final uri = Uri.parse(_authUrl).replace(
+      queryParameters: {
+        'client_id': clientId,
+        'redirect_uri': cfg.redirectUri,
+        'response_type': 'code',
+        'state': state,
+      },
+    );
 
     final callbackUriString = await oauthClient.authenticate(
       url: uri.toString(),
@@ -72,7 +74,10 @@ class AnilistAuthClient {
     // Prefer authorization code (query param) – works with localhost redirect
     final code = callbackUri.queryParameters['code'];
     if (code != null && code.isNotEmpty) {
-      final token = await _exchangeCode(code: code, redirectUri: cfg.redirectUri);
+      final token = await _exchangeCode(
+        code: code,
+        redirectUri: cfg.redirectUri,
+      );
       await secureStorage.write(_tokenKey, token);
       return;
     }
@@ -97,7 +102,10 @@ class AnilistAuthClient {
     throw Exception('Missing access_token in AniList callback');
   }
 
-  Future<String> _exchangeCode({required String code, required String redirectUri}) async {
+  Future<String> _exchangeCode({
+    required String code,
+    required String redirectUri,
+  }) async {
     final data = <String, dynamic>{
       'grant_type': 'authorization_code',
       'client_id': clientId,
@@ -108,7 +116,10 @@ class AnilistAuthClient {
       data['client_secret'] = clientSecret;
     }
     // AniList docs show JSON, but some clients use form. Try JSON first, fallback to form.
-    for (final contentType in [Headers.jsonContentType, Headers.formUrlEncodedContentType]) {
+    for (final contentType in [
+      Headers.jsonContentType,
+      Headers.formUrlEncodedContentType,
+    ]) {
       try {
         final resp = await _dio.post<dynamic>(
           _tokenUrl,
@@ -126,14 +137,19 @@ class AnilistAuthClient {
         }
         final err = body is Map ? (body['error'] as String?) : null;
         // If unsupported_grant_type with JSON, retry with form; otherwise throw
-        if (err == 'unsupported_grant_type' && contentType == Headers.jsonContentType) {
+        if (err == 'unsupported_grant_type' &&
+            contentType == Headers.jsonContentType) {
           continue;
         }
-        final msg = body is Map ? (body['error'] ?? body['message'] ?? 'HTTP ${resp.statusCode}') : 'HTTP ${resp.statusCode}';
+        final msg = body is Map
+            ? (body['error'] ?? body['message'] ?? 'HTTP ${resp.statusCode}')
+            : 'HTTP ${resp.statusCode}';
         throw Exception('AniList token exchange failed: $msg');
       } on DioException catch (e) {
         if (contentType == Headers.jsonContentType) continue;
-        throw Exception('AniList token exchange network error: ${e.message ?? e.type.name}');
+        throw Exception(
+          'AniList token exchange network error: ${e.message ?? e.type.name}',
+        );
       }
     }
     throw Exception('AniList token exchange failed: unsupported_grant_type');
@@ -152,5 +168,3 @@ class AnilistAuthClient {
     await secureStorage.delete(_tokenKey);
   }
 }
-
-

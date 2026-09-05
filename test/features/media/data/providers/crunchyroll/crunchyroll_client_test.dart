@@ -384,7 +384,7 @@ void main() {
               'signature': 'sig',
               'policy': 'pol',
               'key_pair_id': 'key',
-            }
+            },
           },
           '/content/v2/cms/series/GKEH2G4KD': {
             'data': [
@@ -397,10 +397,7 @@ void main() {
       final series = await client.getSeries('GKEH2G4KD');
 
       expect(series?.id, 'GKEH2G4KD');
-      expect(
-        exec.calledPaths.last,
-        '/content/v2/cms/series/GKEH2G4KD',
-      );
+      expect(exec.calledPaths.last, '/content/v2/cms/series/GKEH2G4KD');
       expect(exec.calledParams.last?['locale'], 'en-US');
     });
 
@@ -413,24 +410,20 @@ void main() {
               'signature': 'sig',
               'policy': 'pol',
               'key_pair_id': 'key',
-            }
+            },
           },
-          '/content/v2/cms/series/GKEH2G4KD/seasons':
-              {
-                'data': [
-                  {'id': 'S1', 'season_number': 1},
-                ],
-              },
+          '/content/v2/cms/series/GKEH2G4KD/seasons': {
+            'data': [
+              {'id': 'S1', 'season_number': 1},
+            ],
+          },
         },
       );
       final client = CrunchyrollClient(exec);
       final seasons = await client.getSeasons('GKEH2G4KD');
 
       expect(seasons.length, 1);
-      expect(
-        exec.calledPaths.last,
-        '/content/v2/cms/series/GKEH2G4KD/seasons',
-      );
+      expect(exec.calledPaths.last, '/content/v2/cms/series/GKEH2G4KD/seasons');
       expect(exec.calledParams.last?['locale'], 'en-US');
     });
   });

@@ -68,3 +68,4 @@ final playlistDaoProvider = Provider<PlaylistDao>(
   (ref) => ref.watch(appDatabaseProvider).playlistDao,
   name: 'playlistDaoProvider',
 );
+

@@ -287,13 +287,14 @@ class CrunchyrollClient {
   Future<CrunchyrollSeriesDto?> getSeries(String seriesId) async {
     final query = await _getCmsQueryParams();
     query['preferred_audio_language'] = 'ja-JP';
-    
+
     final data = await _executor.get(
       '/content/v2/cms/series/$seriesId',
       queryParameters: query,
     );
     if (data.isEmpty) return null;
-    final items = data['data'] as List<dynamic>? ?? data['items'] as List<dynamic>?;
+    final items =
+        data['data'] as List<dynamic>? ?? data['items'] as List<dynamic>?;
     if (items == null || items.isEmpty) return null;
     return CrunchyrollSeriesDto.fromJson(items.first as Map<String, dynamic>);
   }
@@ -303,13 +304,14 @@ class CrunchyrollClient {
     final query = await _getCmsQueryParams();
     query['series_id'] = seriesId;
     query['preferred_audio_language'] = 'ja-JP';
-    
+
     final data = await _executor.get(
       '/content/v2/cms/series/$seriesId/seasons',
       queryParameters: query,
     );
     if (data.isEmpty) return [];
-    final items = data['data'] as List<dynamic>? ?? data['items'] as List<dynamic>? ?? [];
+    final items =
+        data['data'] as List<dynamic>? ?? data['items'] as List<dynamic>? ?? [];
     return items
         .whereType<Map<String, dynamic>>()
         .map(CrunchyrollSeasonDto.fromJson)
@@ -321,13 +323,14 @@ class CrunchyrollClient {
     final query = await _getCmsQueryParams();
     query['season_id'] = seasonId;
     query['preferred_audio_language'] = 'ja-JP';
-    
+
     final data = await _executor.get(
       '/content/v2/cms/seasons/$seasonId/episodes',
       queryParameters: query,
     );
     if (data.isEmpty) return [];
-    final items = data['data'] as List<dynamic>? ?? data['items'] as List<dynamic>? ?? [];
+    final items =
+        data['data'] as List<dynamic>? ?? data['items'] as List<dynamic>? ?? [];
     return items
         .whereType<Map<String, dynamic>>()
         .map(CrunchyrollEpisodeDto.fromJson)
@@ -337,13 +340,14 @@ class CrunchyrollClient {
   /// Fetches a single episode by ID.
   Future<CrunchyrollEpisodeDto?> getEpisode(String episodeId) async {
     final query = await _getCmsQueryParams();
-    
+
     final data = await _executor.get(
       '/content/v2/cms/episodes/$episodeId',
       queryParameters: query,
     );
     if (data.isEmpty) return null;
-    final items = data['data'] as List<dynamic>? ?? data['items'] as List<dynamic>?;
+    final items =
+        data['data'] as List<dynamic>? ?? data['items'] as List<dynamic>?;
     if (items == null || items.isEmpty) return null;
     return CrunchyrollEpisodeDto.fromJson(items.first as Map<String, dynamic>);
   }
@@ -357,20 +361,38 @@ class CrunchyrollClient {
     try {
       final data = await _executor.get(
         '/content/v2/discover/search',
-        queryParameters: {'q': query, 'n': 10, 'type': 'series', 'locale': 'en-US'},
+        queryParameters: {
+          'q': query,
+          'n': 10,
+          'type': 'series',
+          'locale': 'en-US',
+        },
       );
       if (data.isEmpty) return [];
-      final rawItems = data['items'] as List<dynamic>? ?? data['data'] as List<dynamic>? ?? [];
+      final rawItems =
+          data['items'] as List<dynamic>? ??
+          data['data'] as List<dynamic>? ??
+          [];
       final results = <CrunchyrollSeriesDto>[];
       for (final raw in rawItems) {
         if (raw is! Map<String, dynamic>) continue;
         final panel = raw['panel'] as Map<String, dynamic>? ?? raw;
         final id = panel['id'] as String?;
         final title = panel['title'] as String?;
-        if (id == null || title == null || id.isEmpty || title.isEmpty) continue;
-        final desc = panel['description'] as String? ?? panel['synopsis'] as String?;
+        if (id == null || title == null || id.isEmpty || title.isEmpty) {
+          continue;
+        }
+        final desc =
+            panel['description'] as String? ?? panel['synopsis'] as String?;
         final images = panel['images'] as Map<String, dynamic>?;
-        results.add(CrunchyrollSeriesDto(id: id, title: title, description: desc, images: images));
+        results.add(
+          CrunchyrollSeriesDto(
+            id: id,
+            title: title,
+            description: desc,
+            images: images,
+          ),
+        );
       }
       if (results.isNotEmpty) return results;
     } catch (_) {
@@ -386,8 +408,14 @@ class CrunchyrollClient {
         queryParameters: q,
       );
       if (data.isEmpty) return [];
-      final items = data['data'] as List<dynamic>? ?? data['items'] as List<dynamic>? ?? [];
-      return items.whereType<Map<String, dynamic>>().map(CrunchyrollSeriesDto.fromJson).toList();
+      final items =
+          data['data'] as List<dynamic>? ??
+          data['items'] as List<dynamic>? ??
+          [];
+      return items
+          .whereType<Map<String, dynamic>>()
+          .map(CrunchyrollSeriesDto.fromJson)
+          .toList();
     } catch (_) {
       return [];
     }

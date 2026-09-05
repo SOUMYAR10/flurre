@@ -37,23 +37,19 @@ class FakeHomeRepository implements HomeRepository {
   Future<List<Media>> getFeatured() async => [media];
 
   @override
-  Future<List<ContinueWatchingEntry>> getContinueWatching({int limit = 30, int offset = 0}) async {
-    return [
-      ContinueWatchingEntry(
-        media: media,
-        progress: 0.0,
-      )
-    ];
+  Future<List<ContinueWatchingEntry>> getContinueWatching({
+    int limit = 30,
+    int offset = 0,
+  }) async {
+    return [ContinueWatchingEntry(media: media, progress: 0.0)];
   }
 
   @override
-  Future<List<ContinueWatchingEntry>> getHistory({int limit = 30, int offset = 0}) async {
-    return [
-      ContinueWatchingEntry(
-        media: media,
-        progress: 0.0,
-      )
-    ];
+  Future<List<ContinueWatchingEntry>> getHistory({
+    int limit = 30,
+    int offset = 0,
+  }) async {
+    return [ContinueWatchingEntry(media: media, progress: 0.0)];
   }
 
   @override
@@ -68,10 +64,14 @@ class FakeHomeRepository implements HomeRepository {
 
 class FakeMetadataRepository implements MetadataRepository {
   @override
-  Future<Media?> getMedia(String providerId, String providerMediaId, {bool allowRefresh = true}) async {
+  Future<Media?> getMedia(
+    String providerId,
+    String providerMediaId, {
+    bool allowRefresh = true,
+  }) async {
     return null;
   }
-  
+
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
@@ -90,8 +90,9 @@ Widget _buildApp() {
 
 void main() {
   group('Narrow layout — bottom NavigationBar', () {
-    testWidgets('renders NavigationBar with all five destinations',
-        (tester) async {
+    testWidgets('renders NavigationBar with all five destinations', (
+      tester,
+    ) async {
       _setNarrowView(tester);
       addTearDown(tester.view.reset);
 
@@ -132,15 +133,14 @@ void main() {
       // No unhandled exception (e.g. RenderFlex overflow)
       expect(tester.takeException(), isNull);
     });
-
-    
   });
 
   // ── Wide layout ─────────────────────────────────────────────────────────
 
   group('Wide layout — NavigationRail', () {
-    testWidgets('renders NavigationRail, no bottom NavigationBar',
-        (tester) async {
+    testWidgets('renders NavigationRail, no bottom NavigationBar', (
+      tester,
+    ) async {
       _setWideView(tester);
       addTearDown(tester.view.reset);
 
@@ -178,8 +178,5 @@ void main() {
       expect(find.text('My List'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
-
-    
   });
 }
-

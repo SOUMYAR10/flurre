@@ -37,7 +37,10 @@ class WatchProgressDao extends DatabaseAccessor<AppDatabase>
   }
 
   /// Returns the most recent watch progress for unique media, paginated.
-  Future<List<WatchProgressData>> getRecentUniqueMediaProgress({int limit = 30, int offset = 0}) async {
+  Future<List<WatchProgressData>> getRecentUniqueMediaProgress({
+    int limit = 30,
+    int offset = 0,
+  }) async {
     final query = customSelect(
       '''
         SELECT wp.* 
@@ -57,7 +60,10 @@ class WatchProgressDao extends DatabaseAccessor<AppDatabase>
   }
 
   /// Returns recent progress specifically for "Continue Watching" (excludes completed items).
-  Future<List<WatchProgressData>> getContinueWatchingProgress({int limit = 30, int offset = 0}) async {
+  Future<List<WatchProgressData>> getContinueWatchingProgress({
+    int limit = 30,
+    int offset = 0,
+  }) async {
     final query = customSelect(
       '''
         SELECT wp.* 

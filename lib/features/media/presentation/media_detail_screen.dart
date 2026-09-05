@@ -34,43 +34,57 @@ class MediaDetailScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final detailState = ref.watch(
-      mediaDetailNotifierProvider(
-        (providerId: providerId, providerMediaId: providerMediaId),
-      ),
+      mediaDetailNotifierProvider((
+        providerId: providerId,
+        providerMediaId: providerMediaId,
+      )),
     );
 
     return Scaffold(
       backgroundColor: FlurreColors.background,
       body: switch (detailState) {
         MediaDetailLoading() => const Center(
-            child: CircularProgressIndicator(color: FlurreColors.primary),
-          ),
-        MediaDetailError(:final message) => ErrorStateView(
-            message: message,
-            showBackButton: true,
-            onRetry: () => ref
-                .read(mediaDetailNotifierProvider(
-                  (providerId: providerId, providerMediaId: providerMediaId),
-                ).notifier)
-                .retry(),
-          ),
-        MediaDetailLoaded(:final media, :final episodes, :final isFetchingSeason) => RefreshIndicator(
-          onRefresh: () async {
-            // Force a refresh by invalidating the cache manually or retrying
-            // But retry() just calls _load() which will hit the 24h cache if we don't clear it.
-            // Actually, if we just want a simple force refresh, we can call a new method on Notifier.
-            await ref.read(mediaDetailNotifierProvider(
-              (providerId: providerId, providerMediaId: providerMediaId),
-            ).notifier).forceRefresh();
-          },
-          child: _DetailContent(
-            media: media, 
-            episodes: episodes,
-            isFetchingSeason: isFetchingSeason,
-            providerId: providerId,
-            providerMediaId: providerMediaId,
-          ),
+          child: CircularProgressIndicator(color: FlurreColors.primary),
         ),
+        MediaDetailError(:final message) => ErrorStateView(
+          message: message,
+          showBackButton: true,
+          onRetry: () => ref
+              .read(
+                mediaDetailNotifierProvider((
+                  providerId: providerId,
+                  providerMediaId: providerMediaId,
+                )).notifier,
+              )
+              .retry(),
+        ),
+        MediaDetailLoaded(
+          :final media,
+          :final episodes,
+          :final isFetchingSeason,
+        ) =>
+          RefreshIndicator(
+            onRefresh: () async {
+              // Force a refresh by invalidating the cache manually or retrying
+              // But retry() just calls _load() which will hit the 24h cache if we don't clear it.
+              // Actually, if we just want a simple force refresh, we can call a new method on Notifier.
+              await ref
+                  .read(
+                    mediaDetailNotifierProvider((
+                      providerId: providerId,
+                      providerMediaId: providerMediaId,
+                    )).notifier,
+                  )
+                  .forceRefresh();
+            },
+            child: _DetailContent(
+              media: media,
+              episodes: episodes,
+              isFetchingSeason: isFetchingSeason,
+              providerId: providerId,
+              providerMediaId: providerMediaId,
+            ),
+          ),
       },
     );
   }
@@ -80,7 +94,7 @@ class MediaDetailScreen extends ConsumerWidget {
 
 class _DetailContent extends StatelessWidget {
   const _DetailContent({
-    required this.media, 
+    required this.media,
     required this.episodes,
     required this.isFetchingSeason,
     required this.providerId,
@@ -98,9 +112,7 @@ class _DetailContent extends StatelessWidget {
     return CustomScrollView(
       slivers: [
         // Banner / header area
-        SliverToBoxAdapter(
-          child: _BannerSection(media: media),
-        ),
+        SliverToBoxAdapter(child: _BannerSection(media: media)),
         // Metadata section
         SliverToBoxAdapter(
           child: _MetadataSection(media: media, episodes: episodes),
@@ -112,9 +124,7 @@ class _DetailContent extends StatelessWidget {
           ),
         // Genres
         if (media.genres.isNotEmpty)
-          SliverToBoxAdapter(
-            child: _GenresSection(genres: media.genres),
-          ),
+          SliverToBoxAdapter(child: _GenresSection(genres: media.genres)),
         // Seasons / Episodes
         if (media.seasons.isNotEmpty || episodes.isNotEmpty)
           _SeasonsSection(
@@ -143,7 +153,8 @@ class _BannerSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bannerUrl = _findArtworkUrl(media.artworks, ArtworkType.banner) ??
+    final bannerUrl =
+        _findArtworkUrl(media.artworks, ArtworkType.banner) ??
         _findArtworkUrl(media.artworks, ArtworkType.backdrop);
     final posterUrl = _findArtworkUrl(media.artworks, ArtworkType.poster);
     final fallbackUrl = bannerUrl ?? posterUrl;
@@ -190,7 +201,9 @@ class _BannerSection extends StatelessWidget {
 
               // Back button
               Positioned(
-                top: MediaQuery.of(context).padding.top + FlurreDimensions.spaceSM,
+                top:
+                    MediaQuery.of(context).padding.top +
+                    FlurreDimensions.spaceSM,
                 left: FlurreDimensions.spaceSM,
                 child: IconButton(
                   onPressed: () => Navigator.of(context).maybePop(),
@@ -213,8 +226,9 @@ class _BannerSection extends StatelessWidget {
                     // Poster
                     if (posterUrl != null)
                       ClipRRect(
-                        borderRadius:
-                            BorderRadius.circular(FlurreDimensions.radiusMD),
+                        borderRadius: BorderRadius.circular(
+                          FlurreDimensions.radiusMD,
+                        ),
                         child: NetworkImageView(
                           imageUrl: posterUrl,
                           width: 100,
@@ -232,8 +246,9 @@ class _BannerSection extends StatelessWidget {
                         children: [
                           Text(
                             media.title,
-                            style: FlurreTextStyles.displayLarge
-                                .copyWith(color: Colors.white),
+                            style: FlurreTextStyles.displayLarge.copyWith(
+                              color: Colors.white,
+                            ),
                             maxLines: 3,
                             overflow: TextOverflow.ellipsis,
                           ),
@@ -283,8 +298,10 @@ class _MetadataSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     // If the actual fetched episodes are more than the metadata total, show the actual count.
-    final totalEpisodes = media.totalEpisodeCount != null 
-        ? (episodes.length > media.totalEpisodeCount! ? episodes.length : media.totalEpisodeCount!)
+    final totalEpisodes = media.totalEpisodeCount != null
+        ? (episodes.length > media.totalEpisodeCount!
+              ? episodes.length
+              : media.totalEpisodeCount!)
         : (episodes.isNotEmpty ? episodes.length : null);
 
     return Padding(
@@ -328,11 +345,7 @@ class _MetadataSection extends StatelessWidget {
 }
 
 class _MetadataChip extends StatelessWidget {
-  const _MetadataChip({
-    required this.label,
-    this.icon,
-    this.iconColor,
-  });
+  const _MetadataChip({required this.label, this.icon, this.iconColor});
 
   final String label;
   final IconData? icon;
@@ -353,7 +366,11 @@ class _MetadataChip extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           if (icon != null) ...[
-            Icon(icon, size: 14, color: iconColor ?? FlurreColors.textSecondary),
+            Icon(
+              icon,
+              size: 14,
+              color: iconColor ?? FlurreColors.textSecondary,
+            ),
             const SizedBox(width: FlurreDimensions.spaceXXS),
           ],
           Text(
@@ -389,10 +406,7 @@ class _DescriptionSection extends StatelessWidget {
         children: [
           Text('Synopsis', style: FlurreTextStyles.headlineMedium),
           const SizedBox(height: FlurreDimensions.spaceSM),
-          Text(
-            description,
-            style: FlurreTextStyles.bodyMedium,
-          ),
+          Text(description, style: FlurreTextStyles.bodyMedium),
         ],
       ),
     );
@@ -424,20 +438,22 @@ class _GenresSection extends StatelessWidget {
             spacing: FlurreDimensions.spaceSM,
             runSpacing: FlurreDimensions.spaceXS,
             children: genres
-                .map((genre) => Chip(
-                      label: Text(
-                        genre,
-                        style: FlurreTextStyles.labelMedium.copyWith(
-                          color: FlurreColors.textPrimary,
-                        ),
+                .map(
+                  (genre) => Chip(
+                    label: Text(
+                      genre,
+                      style: FlurreTextStyles.labelMedium.copyWith(
+                        color: FlurreColors.textPrimary,
                       ),
-                      backgroundColor: FlurreColors.surfaceElevated,
-                      side: BorderSide.none,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: FlurreDimensions.spaceXS,
-                      ),
-                      materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                    ))
+                    ),
+                    backgroundColor: FlurreColors.surfaceElevated,
+                    side: BorderSide.none,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: FlurreDimensions.spaceXS,
+                    ),
+                    materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  ),
+                )
                 .toList(),
           ),
         ],
@@ -486,8 +502,11 @@ class _SeasonsSectionState extends ConsumerState<_SeasonsSection> {
     super.didUpdateWidget(oldWidget);
     if (_selectedSeasonId == null && widget.seasons.isNotEmpty) {
       _selectedSeasonId = widget.seasons.first.id;
-    } else if (_selectedSeasonId != null && !widget.seasons.any((s) => s.id == _selectedSeasonId)) {
-      _selectedSeasonId = widget.seasons.isNotEmpty ? widget.seasons.first.id : null;
+    } else if (_selectedSeasonId != null &&
+        !widget.seasons.any((s) => s.id == _selectedSeasonId)) {
+      _selectedSeasonId = widget.seasons.isNotEmpty
+          ? widget.seasons.first.id
+          : null;
     }
   }
 
@@ -500,14 +519,21 @@ class _SeasonsSectionState extends ConsumerState<_SeasonsSection> {
     if (distinctIds.isEmpty) return const [];
     final sorted = distinctIds.toList()..sort();
     return sorted.asMap().entries.map((entry) {
-      return Season(id: entry.value, mediaId: widget.media.id, seasonNumber: entry.key + 1, title: 'Season ${entry.key + 1}');
+      return Season(
+        id: entry.value,
+        mediaId: widget.media.id,
+        seasonNumber: entry.key + 1,
+        title: 'Season ${entry.key + 1}',
+      );
     }).toList();
   }
 
   @override
   Widget build(BuildContext context) {
     final seasons = _effectiveSeasons;
-    if (widget.episodes.isEmpty && seasons.isEmpty) return const SizedBox.shrink();
+    if (widget.episodes.isEmpty && seasons.isEmpty) {
+      return const SizedBox.shrink();
+    }
 
     // Filter out unaired episodes
     final now = DateTime.now();
@@ -517,7 +543,8 @@ class _SeasonsSectionState extends ConsumerState<_SeasonsSection> {
     }).toList();
 
     String? effectiveSelectedId = _selectedSeasonId;
-    if (effectiveSelectedId != null && !seasons.any((s) => s.id == effectiveSelectedId)) {
+    if (effectiveSelectedId != null &&
+        !seasons.any((s) => s.id == effectiveSelectedId)) {
       effectiveSelectedId = seasons.isNotEmpty ? seasons.first.id : null;
     } else if (effectiveSelectedId == null && seasons.isNotEmpty) {
       effectiveSelectedId = seasons.first.id;
@@ -530,23 +557,34 @@ class _SeasonsSectionState extends ConsumerState<_SeasonsSection> {
 
     List<Episode> displayedEpisodes = airedEpisodes;
     if (seasons.isNotEmpty && effectiveSelectedId != null) {
-      final season = seasons.firstWhere((s) => s.id == effectiveSelectedId, orElse: () => seasons.first);
-      final seasonProviderId = season.providerIds.isNotEmpty ? season.providerIds.first.id : null;
-      
+      final season = seasons.firstWhere(
+        (s) => s.id == effectiveSelectedId,
+        orElse: () => seasons.first,
+      );
+      final seasonProviderId = season.providerIds.isNotEmpty
+          ? season.providerIds.first.id
+          : null;
+
       final hasSeasonMapping = airedEpisodes.any((e) => e.seasonId != null);
-      
+
       if (hasSeasonMapping) {
-        var matched = airedEpisodes.where((e) => 
-          e.seasonId == effectiveSelectedId || 
-          (seasonProviderId != null && e.seasonId == seasonProviderId) ||
-          (season.title != null && season.title == e.seasonId)
-        ).toList();
-        
+        var matched = airedEpisodes
+            .where(
+              (e) =>
+                  e.seasonId == effectiveSelectedId ||
+                  (seasonProviderId != null &&
+                      e.seasonId == seasonProviderId) ||
+                  (season.title != null && season.title == e.seasonId),
+            )
+            .toList();
+
         displayedEpisodes = matched;
       }
     }
 
-    final sortedEpisodes = _isNewestFirst ? displayedEpisodes.reversed.toList() : displayedEpisodes;
+    final sortedEpisodes = _isNewestFirst
+        ? displayedEpisodes.reversed.toList()
+        : displayedEpisodes;
 
     return SliverMainAxisGroup(
       slivers: [
@@ -573,13 +611,18 @@ class _SeasonsSectionState extends ConsumerState<_SeasonsSection> {
                             value: effectiveSelectedId,
                             dropdownColor: FlurreColors.surfaceVariant,
                             underline: const SizedBox(),
-                            icon: const Icon(Icons.arrow_drop_down, color: FlurreColors.textPrimary),
+                            icon: const Icon(
+                              Icons.arrow_drop_down,
+                              color: FlurreColors.textPrimary,
+                            ),
                             items: seasons.map((s) {
                               return DropdownMenuItem(
                                 value: s.id,
                                 child: Text(
                                   s.title ?? 'Season ${s.seasonNumber}',
-                                  style: FlurreTextStyles.labelMedium.copyWith(color: FlurreColors.textPrimary),
+                                  style: FlurreTextStyles.labelMedium.copyWith(
+                                    color: FlurreColors.textPrimary,
+                                  ),
                                 ),
                               );
                             }).toList(),
@@ -589,10 +632,14 @@ class _SeasonsSectionState extends ConsumerState<_SeasonsSection> {
                                   _selectedSeasonId = val;
                                 });
                                 // Fetch episodes lazily for this season!
-                                ref.read(mediaDetailNotifierProvider((
-                                  providerId: widget.providerId,
-                                  providerMediaId: widget.providerMediaId
-                                )).notifier).fetchSeason(val);
+                                ref
+                                    .read(
+                                      mediaDetailNotifierProvider((
+                                        providerId: widget.providerId,
+                                        providerMediaId: widget.providerMediaId,
+                                      )).notifier,
+                                    )
+                                    .fetchSeason(val);
                               }
                             },
                           ),
@@ -603,11 +650,17 @@ class _SeasonsSectionState extends ConsumerState<_SeasonsSection> {
                           icon: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              const Icon(Icons.sort, color: FlurreColors.textPrimary, size: 20),
+                              const Icon(
+                                Icons.sort,
+                                color: FlurreColors.textPrimary,
+                                size: 20,
+                              ),
                               const SizedBox(width: 4),
                               Text(
                                 _isNewestFirst ? 'NEWEST' : 'OLDEST',
-                                style: FlurreTextStyles.labelMedium.copyWith(color: FlurreColors.textPrimary),
+                                style: FlurreTextStyles.labelMedium.copyWith(
+                                  color: FlurreColors.textPrimary,
+                                ),
                               ),
                             ],
                           ),
@@ -619,11 +672,21 @@ class _SeasonsSectionState extends ConsumerState<_SeasonsSection> {
                           itemBuilder: (context) => [
                             PopupMenuItem(
                               value: 'oldest',
-                              child: Text('Oldest', style: FlurreTextStyles.labelMedium.copyWith(color: FlurreColors.textPrimary)),
+                              child: Text(
+                                'Oldest',
+                                style: FlurreTextStyles.labelMedium.copyWith(
+                                  color: FlurreColors.textPrimary,
+                                ),
+                              ),
                             ),
                             PopupMenuItem(
                               value: 'newest',
-                              child: Text('Newest', style: FlurreTextStyles.labelMedium.copyWith(color: FlurreColors.textPrimary)),
+                              child: Text(
+                                'Newest',
+                                style: FlurreTextStyles.labelMedium.copyWith(
+                                  color: FlurreColors.textPrimary,
+                                ),
+                              ),
                             ),
                           ],
                         ),
@@ -632,11 +695,17 @@ class _SeasonsSectionState extends ConsumerState<_SeasonsSection> {
                           icon: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              const Icon(Icons.more_vert, color: FlurreColors.textPrimary, size: 20),
+                              const Icon(
+                                Icons.more_vert,
+                                color: FlurreColors.textPrimary,
+                                size: 20,
+                              ),
                               const SizedBox(width: 4),
                               Text(
                                 'OPTIONS',
-                                style: FlurreTextStyles.labelMedium.copyWith(color: FlurreColors.textPrimary),
+                                style: FlurreTextStyles.labelMedium.copyWith(
+                                  color: FlurreColors.textPrimary,
+                                ),
                               ),
                             ],
                           ),
@@ -658,7 +727,9 @@ class _SeasonsSectionState extends ConsumerState<_SeasonsSection> {
                               }
                               if (context.mounted) {
                                 ScaffoldMessenger.of(context).showSnackBar(
-                                  const SnackBar(content: Text('Season marked as watched')),
+                                  const SnackBar(
+                                    content: Text('Season marked as watched'),
+                                  ),
                                 );
                               }
                             }
@@ -666,7 +737,12 @@ class _SeasonsSectionState extends ConsumerState<_SeasonsSection> {
                           itemBuilder: (context) => [
                             PopupMenuItem(
                               value: 'mark_watched',
-                              child: Text('Mark Season as Watched', style: FlurreTextStyles.labelMedium.copyWith(color: FlurreColors.textPrimary)),
+                              child: Text(
+                                'Mark Season as Watched',
+                                style: FlurreTextStyles.labelMedium.copyWith(
+                                  color: FlurreColors.textPrimary,
+                                ),
+                              ),
                             ),
                           ],
                         ),
@@ -677,15 +753,25 @@ class _SeasonsSectionState extends ConsumerState<_SeasonsSection> {
                 const SizedBox(height: FlurreDimensions.spaceSM),
                 if (widget.isFetchingSeason)
                   const Padding(
-                    padding: EdgeInsets.symmetric(vertical: FlurreDimensions.spaceMD),
-                    child: Center(child: CircularProgressIndicator(color: FlurreColors.primary)),
+                    padding: EdgeInsets.symmetric(
+                      vertical: FlurreDimensions.spaceMD,
+                    ),
+                    child: Center(
+                      child: CircularProgressIndicator(
+                        color: FlurreColors.primary,
+                      ),
+                    ),
                   )
                 else if (displayedEpisodes.isEmpty)
                   Padding(
-                    padding: const EdgeInsets.symmetric(vertical: FlurreDimensions.spaceMD),
+                    padding: const EdgeInsets.symmetric(
+                      vertical: FlurreDimensions.spaceMD,
+                    ),
                     child: Text(
                       'No episodes available.',
-                      style: FlurreTextStyles.bodyMedium.copyWith(color: FlurreColors.textSecondary),
+                      style: FlurreTextStyles.bodyMedium.copyWith(
+                        color: FlurreColors.textSecondary,
+                      ),
                     ),
                   ),
               ],
@@ -694,7 +780,9 @@ class _SeasonsSectionState extends ConsumerState<_SeasonsSection> {
         ),
         if (displayedEpisodes.isNotEmpty)
           SliverPadding(
-            padding: const EdgeInsets.symmetric(horizontal: FlurreDimensions.spaceMD),
+            padding: const EdgeInsets.symmetric(
+              horizontal: FlurreDimensions.spaceMD,
+            ),
             sliver: SliverList.builder(
               itemCount: sortedEpisodes.length,
               itemBuilder: (context, index) {
@@ -723,8 +811,7 @@ class _EpisodeTile extends StatelessWidget {
       final m = episode.durationSeconds! ~/ 60;
       durText = '${m}m';
     }
-    
-    
+
     return Container(
       margin: const EdgeInsets.only(bottom: FlurreDimensions.spaceSM),
       decoration: BoxDecoration(
@@ -741,8 +828,13 @@ class _EpisodeTile extends StatelessWidget {
             child: ColoredBox(
               color: FlurreColors.surfaceVariant,
               child: episode.thumbnail != null
-                ? NetworkImageView(imageUrl: episode.thumbnail!.source)
-                : const Center(child: Icon(Icons.movie, color: FlurreColors.textDisabled)),
+                  ? NetworkImageView(imageUrl: episode.thumbnail!.source)
+                  : const Center(
+                      child: Icon(
+                        Icons.movie,
+                        color: FlurreColors.textDisabled,
+                      ),
+                    ),
             ),
           ),
           Expanded(
@@ -756,13 +848,17 @@ class _EpisodeTile extends StatelessWidget {
                     children: [
                       Text(
                         'Episode ${episode.episodeNumber}',
-                        style: FlurreTextStyles.labelMedium.copyWith(color: FlurreColors.textSecondary),
+                        style: FlurreTextStyles.labelMedium.copyWith(
+                          color: FlurreColors.textSecondary,
+                        ),
                       ),
                       if (durText != null)
-                         Text(
-                           durText,
-                           style: FlurreTextStyles.labelMedium.copyWith(color: FlurreColors.textSecondary),
-                         ),
+                        Text(
+                          durText,
+                          style: FlurreTextStyles.labelMedium.copyWith(
+                            color: FlurreColors.textSecondary,
+                          ),
+                        ),
                     ],
                   ),
                   const SizedBox(height: FlurreDimensions.spaceXXS),
@@ -781,5 +877,3 @@ class _EpisodeTile extends StatelessWidget {
     );
   }
 }
-
-

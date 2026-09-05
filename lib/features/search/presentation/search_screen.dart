@@ -120,8 +120,12 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
               child: switch (searchState) {
                 SearchInitial() => _buildInitialState(),
                 SearchLoading() => _buildLoadingState(),
-                SearchSuccess(:final results, :final hasPartialFailures) =>
-                  _buildSuccessState(results, hasPartialFailures),
+                SearchSuccess(
+                  :final results,
+                  :final provenance,
+                  :final hasPartialFailures,
+                ) =>
+                  _buildSuccessState(results, provenance, hasPartialFailures),
                 SearchEmpty(:final query) => _buildEmptyState(query),
                 SearchError(:final message) => _buildErrorState(message),
               },
@@ -154,7 +158,11 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     );
   }
 
-  Widget _buildSuccessState(List results, bool hasPartialFailures) {
+  Widget _buildSuccessState(
+    List results,
+    Map<String, Set<String>> provenance,
+    bool hasPartialFailures,
+  ) {
     return ListView.separated(
       padding: const EdgeInsets.symmetric(
         horizontal: FlurreDimensions.spaceMD,
@@ -165,8 +173,12 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
           const SizedBox(height: FlurreDimensions.spaceSM),
       itemBuilder: (context, index) {
         final media = results[index];
+        final badges =
+            provenance[media.id] ??
+            media.providerIds.map((p) => p.provider).toSet();
         return SearchResultCard(
           media: media,
+          providerBadges: badges,
           onTap: () {
             final parts = media.id.split(':');
             if (parts.length >= 2) {

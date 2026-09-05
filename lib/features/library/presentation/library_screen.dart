@@ -27,7 +27,8 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
   }
 
   void _onScroll() {
-    if (_scrollController.position.pixels >= _scrollController.position.maxScrollExtent - 200) {
+    if (_scrollController.position.pixels >=
+        _scrollController.position.maxScrollExtent - 200) {
       ref.read(libraryNotifierProvider.notifier).fetchNextPage();
     }
   }
@@ -58,10 +59,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
           ),
         ),
         body: TabBarView(
-          children: [
-            _buildWatchlistTab(),
-            _buildPlaylistsTab(),
-          ],
+          children: [_buildWatchlistTab(), _buildPlaylistsTab()],
         ),
       ),
     );
@@ -96,10 +94,18 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                   crossAxisSpacing: FlurreDimensions.spaceSM,
                   mainAxisSpacing: FlurreDimensions.spaceSM,
                 ),
-                itemCount: items.length + (ref.watch(libraryNotifierProvider.notifier).hasMore ? 1 : 0),
+                itemCount:
+                    items.length +
+                    (ref.watch(libraryNotifierProvider.notifier).hasMore
+                        ? 1
+                        : 0),
                 itemBuilder: (context, index) {
                   if (index == items.length) {
-                    return const Center(child: CircularProgressIndicator(color: FlurreColors.primary));
+                    return const Center(
+                      child: CircularProgressIndicator(
+                        color: FlurreColors.primary,
+                      ),
+                    );
                   }
                   final item = items[index];
                   return MediaCard(
@@ -143,7 +149,9 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                   final playlist = playlists[index];
                   return Card(
                     color: FlurreColors.surface,
-                    margin: const EdgeInsets.only(bottom: FlurreDimensions.spaceMD),
+                    margin: const EdgeInsets.only(
+                      bottom: FlurreDimensions.spaceMD,
+                    ),
                     child: Padding(
                       padding: const EdgeInsets.all(FlurreDimensions.spaceMD),
                       child: Column(
@@ -172,7 +180,9 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                           if (playlist.items.isEmpty)
                             const Text(
                               'Empty playlist',
-                              style: TextStyle(color: FlurreColors.textSecondary),
+                              style: TextStyle(
+                                color: FlurreColors.textSecondary,
+                              ),
                             )
                           else
                             SizedBox(
@@ -180,7 +190,9 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                               child: ListView.separated(
                                 scrollDirection: Axis.horizontal,
                                 itemCount: playlist.items.length,
-                                separatorBuilder: (_, _) => const SizedBox(width: FlurreDimensions.spaceSM),
+                                separatorBuilder: (_, _) => const SizedBox(
+                                  width: FlurreDimensions.spaceSM,
+                                ),
                                 itemBuilder: (context, itemIndex) {
                                   final item = playlist.items[itemIndex].media;
                                   return SizedBox(
@@ -190,7 +202,9 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                                       onTap: () {
                                         final parts = item.id.split(':');
                                         if (parts.length >= 2) {
-                                          context.push('/media/${parts[0]}/${parts[1]}');
+                                          context.push(
+                                            '/media/${parts[0]}/${parts[1]}',
+                                          );
                                         }
                                       },
                                     ),

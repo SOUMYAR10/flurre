@@ -120,17 +120,27 @@ class _FakeMetadataRepository implements MetadataRepository {
   }
 
   @override
-  Future<Media?> getMedia(String providerId, String providerMediaId, {bool allowRefresh = true}) async =>
+  Future<Media?> getMedia(
+    String providerId,
+    String providerMediaId, {
+    bool allowRefresh = true,
+  }) async => null;
+
+  @override
+  Future<List<Episode>> getEpisodes(
+    String providerId,
+    String providerMediaId,
+  ) async => [];
+
+  @override
+  Future<List<Episode>> getEpisodesForSeason(
+    String providerId,
+    String seasonId,
+  ) async => [];
+
+  @override
+  Future<Episode?> getEpisodeById(String providerId, String episodeId) async =>
       null;
-
-  @override
-  Future<List<Episode>> getEpisodes(String providerId, String providerMediaId) async => [];
-
-  @override
-  Future<List<Episode>> getEpisodesForSeason(String providerId, String seasonId) async => [];
-
-  @override
-  Future<Episode?> getEpisodeById(String providerId, String episodeId) async => null;
 
   @override
   Future<List<ResolvedMedia>> resolve(AggregatedSearchResult result) async {
@@ -140,7 +150,10 @@ class _FakeMetadataRepository implements MetadataRepository {
   }
 
   @override
-  Future<void> invalidateCache(String providerId, String providerMediaId) async {}
+  Future<void> invalidateCache(
+    String providerId,
+    String providerMediaId,
+  ) async {}
 }
 
 /// Creates overrides that wire a [_FakeMetadataProvider] into the
@@ -681,9 +694,15 @@ class _FakeHomeRepository implements HomeRepository {
   @override
   Future<List<Media>> getFeatured() async => [];
   @override
-  Future<List<ContinueWatchingEntry>> getContinueWatching({int limit = 30, int offset = 0}) async => [];
+  Future<List<ContinueWatchingEntry>> getContinueWatching({
+    int limit = 30,
+    int offset = 0,
+  }) async => [];
   @override
-  Future<List<ContinueWatchingEntry>> getHistory({int limit = 30, int offset = 0}) async => [];
+  Future<List<ContinueWatchingEntry>> getHistory({
+    int limit = 30,
+    int offset = 0,
+  }) async => [];
   @override
   Future<List<Media>> getDiscover() async => [];
   @override

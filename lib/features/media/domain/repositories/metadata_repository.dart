@@ -29,13 +29,20 @@ abstract interface class MetadataRepository {
   ///
   /// Returns null when the provider is unknown, not registered, or the
   /// title is not found.
-  Future<Media?> getMedia(String providerId, String providerMediaId, {bool allowRefresh = true});
+  Future<Media?> getMedia(
+    String providerId,
+    String providerMediaId, {
+    bool allowRefresh = true,
+  });
 
   /// Retrieves all episodes for a canonical media item from a specific provider.
   Future<List<Episode>> getEpisodes(String providerId, String providerMediaId);
 
   /// Retrieves episodes for a specific season.
-  Future<List<Episode>> getEpisodesForSeason(String providerId, String seasonId);
+  Future<List<Episode>> getEpisodesForSeason(
+    String providerId,
+    String seasonId,
+  );
 
   /// Retrieves an episode by its unique ID for a specific provider.
   Future<Episode?> getEpisodeById(String providerId, String episodeId);

@@ -173,7 +173,7 @@ class DefaultCrunchyrollImportService implements CrunchyrollImportService {
           'crunchyroll',
           providerMediaId,
         );
-        
+
         if (cid == null) {
           await _mediaDao.upsertProviderId(
             ProviderIdsTableCompanion.insert(
@@ -189,132 +189,132 @@ class DefaultCrunchyrollImportService implements CrunchyrollImportService {
         return cid ?? internalId;
       }
 
-    // History -> series list entries
-    if (options.includeHistory) {
-      for (final entry in data.historyEntries) {
-        try {
-          if (_libraryDao != null) {
-            final mediaId = await resolveInternalId(
-              entry.providerMediaId,
-              entry.title,
-              entry.posterUrl,
-            );
-            await _libraryDao.upsertLibraryItem(
-              LibraryItemsTableCompanion.insert(
-                mediaId: mediaId,
-                addedAt: entry.startedAt ?? DateTime.now().toUtc(),
-                updatedAt: DateTime.now().toUtc(),
-              ),
-            );
-          }
-          importedSeries++;
-        } catch (e) {
-          errors.add('History entry ${entry.providerMediaId}: $e');
-        }
-      }
-    }
-
-    // Per-episode watch progress
-    if (options.includeProgress) {
-      for (final progress in data.watchProgressItems) {
-        try {
-          if (_watchProgressDao != null) {
-            final providerMediaId = progress.mediaId.replaceFirst(
-              'crunchyroll:',
-              '',
-            );
-            final canonicalMediaId = await resolveInternalId(
-              providerMediaId,
-              null,
-              null,
-            );
-
-            await _watchProgressDao.upsertProgress(
-              WatchProgressTableCompanion.insert(
-                mediaId: canonicalMediaId,
-                episodeId: progress.episodeId,
-                positionSeconds: progress.positionSeconds,
-                durationSeconds: Value(progress.durationSeconds),
-                completionState: progress.completionState.name,
-                lastWatchedAt: progress.lastWatchedAt,
-                episodeNumber: Value(progress.episodeNumber?.toDouble()),
-                episodeTitle: Value(progress.episodeTitle),
-                thumbnailUrl: Value(progress.thumbnailUrl),
-              ),
-            );
-          }
-          importedEpisodes++;
-        } catch (e) {
-          errors.add('Progress ${progress.episodeId}: $e');
-        }
-      }
-    }
-
-    // Watchlist - persisted to Library so Home & Watchlist shows it
-    if (options.includeWatchlist) {
-      for (final entry in data.watchlistEntries) {
-        try {
-          if (_libraryDao != null) {
-            final mediaId = await resolveInternalId(
-              entry.providerMediaId,
-              entry.title,
-              entry.posterUrl,
-            );
-            await _libraryDao.upsertLibraryItem(
-              LibraryItemsTableCompanion.insert(
-                mediaId: mediaId,
-                addedAt: entry.startedAt ?? DateTime.now().toUtc(),
-                updatedAt: DateTime.now().toUtc(),
-                isInWatchlist: const Value(true),
-              ),
-            );
-          }
-          importedWatchlist++;
-        } catch (e) {
-          errors.add('Watchlist entry ${entry.providerMediaId}: $e');
-        }
-      }
-    }
-
-    // Crunchylists
-    if (options.includeCrunchylists) {
-      for (final list in data.crunchylists) {
-        try {
-          if (_playlistDao != null) {
-            final playlistId = 'crunchyroll:${list.id}';
-            await _playlistDao.upsertPlaylist(
-              PlaylistsTableCompanion.insert(
-                id: playlistId,
-                name: list.title,
-                provider: 'crunchyroll',
-                providerPlaylistId: list.id,
-                updatedAt: list.modifiedAt ?? DateTime.now().toUtc(),
-              ),
-            );
-
-            for (int i = 0; i < list.items.length; i++) {
-              final item = list.items[i];
+      // History -> series list entries
+      if (options.includeHistory) {
+        for (final entry in data.historyEntries) {
+          try {
+            if (_libraryDao != null) {
               final mediaId = await resolveInternalId(
-                item.seriesId,
-                item.title,
-                item.thumbnail,
+                entry.providerMediaId,
+                entry.title,
+                entry.posterUrl,
               );
-              await _playlistDao.upsertPlaylistItem(
-                PlaylistItemsTableCompanion.insert(
-                  playlistId: playlistId,
+              await _libraryDao.upsertLibraryItem(
+                LibraryItemsTableCompanion.insert(
                   mediaId: mediaId,
-                  position: item.listOrder ?? i,
-                  addedAt: DateTime.now().toUtc(),
+                  addedAt: entry.startedAt ?? DateTime.now().toUtc(),
+                  updatedAt: DateTime.now().toUtc(),
                 ),
               );
             }
+            importedSeries++;
+          } catch (e) {
+            errors.add('History entry ${entry.providerMediaId}: $e');
           }
-          importedLists++;
-        } catch (e) {
-          errors.add('Crunchylist ${list.title}: $e');
         }
       }
-    }
+
+      // Per-episode watch progress
+      if (options.includeProgress) {
+        for (final progress in data.watchProgressItems) {
+          try {
+            if (_watchProgressDao != null) {
+              final providerMediaId = progress.mediaId.replaceFirst(
+                'crunchyroll:',
+                '',
+              );
+              final canonicalMediaId = await resolveInternalId(
+                providerMediaId,
+                null,
+                null,
+              );
+
+              await _watchProgressDao.upsertProgress(
+                WatchProgressTableCompanion.insert(
+                  mediaId: canonicalMediaId,
+                  episodeId: progress.episodeId,
+                  positionSeconds: progress.positionSeconds,
+                  durationSeconds: Value(progress.durationSeconds),
+                  completionState: progress.completionState.name,
+                  lastWatchedAt: progress.lastWatchedAt,
+                  episodeNumber: Value(progress.episodeNumber?.toDouble()),
+                  episodeTitle: Value(progress.episodeTitle),
+                  thumbnailUrl: Value(progress.thumbnailUrl),
+                ),
+              );
+            }
+            importedEpisodes++;
+          } catch (e) {
+            errors.add('Progress ${progress.episodeId}: $e');
+          }
+        }
+      }
+
+      // Watchlist - persisted to Library so Home & Watchlist shows it
+      if (options.includeWatchlist) {
+        for (final entry in data.watchlistEntries) {
+          try {
+            if (_libraryDao != null) {
+              final mediaId = await resolveInternalId(
+                entry.providerMediaId,
+                entry.title,
+                entry.posterUrl,
+              );
+              await _libraryDao.upsertLibraryItem(
+                LibraryItemsTableCompanion.insert(
+                  mediaId: mediaId,
+                  addedAt: entry.startedAt ?? DateTime.now().toUtc(),
+                  updatedAt: DateTime.now().toUtc(),
+                  isInWatchlist: const Value(true),
+                ),
+              );
+            }
+            importedWatchlist++;
+          } catch (e) {
+            errors.add('Watchlist entry ${entry.providerMediaId}: $e');
+          }
+        }
+      }
+
+      // Crunchylists
+      if (options.includeCrunchylists) {
+        for (final list in data.crunchylists) {
+          try {
+            if (_playlistDao != null) {
+              final playlistId = 'crunchyroll:${list.id}';
+              await _playlistDao.upsertPlaylist(
+                PlaylistsTableCompanion.insert(
+                  id: playlistId,
+                  name: list.title,
+                  provider: 'crunchyroll',
+                  providerPlaylistId: list.id,
+                  updatedAt: list.modifiedAt ?? DateTime.now().toUtc(),
+                ),
+              );
+
+              for (int i = 0; i < list.items.length; i++) {
+                final item = list.items[i];
+                final mediaId = await resolveInternalId(
+                  item.seriesId,
+                  item.title,
+                  item.thumbnail,
+                );
+                await _playlistDao.upsertPlaylistItem(
+                  PlaylistItemsTableCompanion.insert(
+                    playlistId: playlistId,
+                    mediaId: mediaId,
+                    position: item.listOrder ?? i,
+                    addedAt: DateTime.now().toUtc(),
+                  ),
+                );
+              }
+            }
+            importedLists++;
+          } catch (e) {
+            errors.add('Crunchylist ${list.title}: $e');
+          }
+        }
+      }
     }
 
     if (_mediaDao != null) {
@@ -345,10 +345,10 @@ class DefaultCrunchyrollImportService implements CrunchyrollImportService {
         }
       }
     }
-    
+
     // We don't have a direct way to delete all watch progress by prefix
-    // through the DAO without getting all media IDs. The easiest way is 
-    // to just let it be, or we can use custom queries. For now, wiping 
+    // through the DAO without getting all media IDs. The easiest way is
+    // to just let it be, or we can use custom queries. For now, wiping
     // library items is enough to fix the home screen loading issue.
   }
 }

@@ -21,7 +21,8 @@ const _kMediaFields = '''
   duration
 ''';
 
-const _kSearchQuery = '''
+const _kSearchQuery =
+    '''
   query (\$search: String, \$page: Int, \$perPage: Int) {
     Page(page: \$page, perPage: \$perPage) {
       media(search: \$search, type: ANIME, sort: SEARCH_MATCH) {
@@ -31,7 +32,8 @@ const _kSearchQuery = '''
   }
 ''';
 
-const _kMediaLookupQuery = '''
+const _kMediaLookupQuery =
+    '''
   query (\$id: Int) {
     Media(id: \$id, type: ANIME) {
       $_kMediaFields
@@ -42,7 +44,8 @@ const _kMediaLookupQuery = '''
   }
 ''';
 
-const _kTrendingQuery = '''
+const _kTrendingQuery =
+    '''
   query (\$page: Int, \$perPage: Int) {
     Page(page: \$page, perPage: \$perPage) {
       media(type: ANIME, sort: TRENDING_DESC) {
@@ -52,7 +55,8 @@ const _kTrendingQuery = '''
   }
 ''';
 
-const _kPopularQuery = '''
+const _kPopularQuery =
+    '''
   query (\$page: Int, \$perPage: Int) {
     Page(page: \$page, perPage: \$perPage) {
       media(type: ANIME, sort: POPULARITY_DESC) {
@@ -62,7 +66,8 @@ const _kPopularQuery = '''
   }
 ''';
 
-const _kSeasonalQuery = '''
+const _kSeasonalQuery =
+    '''
   query (\$season: MediaSeason, \$seasonYear: Int, \$page: Int, \$perPage: Int) {
     Page(page: \$page, perPage: \$perPage) {
       media(type: ANIME, season: \$season, seasonYear: \$seasonYear, sort: POPULARITY_DESC) {
@@ -72,7 +77,8 @@ const _kSeasonalQuery = '''
   }
 ''';
 
-const _kRecentlyUpdatedQuery = '''
+const _kRecentlyUpdatedQuery =
+    '''
   query (\$page: Int, \$perPage: Int) {
     Page(page: \$page, perPage: \$perPage) {
       media(type: ANIME, sort: UPDATED_AT_DESC, status: RELEASING) {
@@ -91,7 +97,8 @@ const _kRecentlyUpdatedQuery = '''
 abstract class AnilistExecutor {
   Future<Map<String, dynamic>> execute(
     String query, {
-    Map<String, dynamic>? variables, String? token,
+    Map<String, dynamic>? variables,
+    String? token,
   });
 }
 
@@ -106,17 +113,18 @@ class DioAnilistExecutor implements AnilistExecutor {
   @override
   Future<Map<String, dynamic>> execute(
     String query, {
-    Map<String, dynamic>? variables, String? token,
+    Map<String, dynamic>? variables,
+    String? token,
   }) async {
     try {
       final response = await _dio.post<dynamic>(
         _endpoint,
-        data: <String, dynamic>{
-          'query': query,
-          'variables': variables,
-        },
+        data: <String, dynamic>{'query': query, 'variables': variables},
         options: Options(
-          headers: {'Content-Type': 'application/json', if (token != null) 'Authorization': 'Bearer $token'},
+          headers: {
+            'Content-Type': 'application/json',
+            if (token != null) 'Authorization': 'Bearer $token',
+          },
           // AniList reports GraphQL failures via 4xx/5xx statuses with a
           // JSON body (e.g. 404 "Not Found.", 400 validation errors);
           // accept the response and parse the body below instead of
@@ -259,6 +267,7 @@ class AnilistClient {
     if (page0 == null) return const [];
     return AnilistPageMedia.fromJson(page0).mediaList;
   }
+
   Future<Map<String, dynamic>?> getViewer(String token) async {
     final query = '''
       query { Viewer { id name avatar { large } } }
@@ -267,7 +276,11 @@ class AnilistClient {
     return data['Viewer'] as Map<String, dynamic>?;
   }
 
-  Future<Map<String, dynamic>?> getMediaListCollection(int userId, String token, {int chunk = 1}) async {
+  Future<Map<String, dynamic>?> getMediaListCollection(
+    int userId,
+    String token, {
+    int chunk = 1,
+  }) async {
     final query = '''
       query (\$userId: Int, \$chunk: Int) {
         MediaListCollection(userId: \$userId, type: ANIME, chunk: \$chunk) {
@@ -291,7 +304,11 @@ class AnilistClient {
         }
       }
     ''';
-    final data = await _executor.execute(query, variables: {'userId': userId, 'chunk': chunk}, token: token);
+    final data = await _executor.execute(
+      query,
+      variables: {'userId': userId, 'chunk': chunk},
+      token: token,
+    );
     return data['MediaListCollection'] as Map<String, dynamic>?;
   }
 }

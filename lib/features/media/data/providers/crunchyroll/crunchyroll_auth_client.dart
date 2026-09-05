@@ -118,10 +118,7 @@ class DioCrunchyrollAuthExecutor implements CrunchyrollAuthExecutor {
         data: body,
         options: Options(
           contentType: Headers.formUrlEncodedContentType,
-          headers: {
-            'Authorization': 'Basic $basicAuth',
-            ...extraHeaders,
-          },
+          headers: {'Authorization': 'Basic $basicAuth', ...extraHeaders},
           validateStatus: (_) => true,
         ),
       );
@@ -212,16 +209,15 @@ class CrunchyrollAuthClient {
     // Allow pasting full cookie string (e.g. "etp_rt=abc; Path=/...").
     var sanitized = etpRt.trim();
     if (sanitized.contains('=')) {
-      sanitized =
-          sanitized
-              .split(';')
-              .firstWhere(
-                (p) => p.trim().startsWith('etp_rt='),
-                orElse: () => sanitized,
-              )
-              .split('=')
-              .last
-              .trim();
+      sanitized = sanitized
+          .split(';')
+          .firstWhere(
+            (p) => p.trim().startsWith('etp_rt='),
+            orElse: () => sanitized,
+          )
+          .split('=')
+          .last
+          .trim();
     }
     sanitized = sanitized.replaceAll('"', '').replaceAll("'", '').trim();
     if (sanitized.isEmpty) {
@@ -306,7 +302,12 @@ class CrunchyrollAuthClient {
       await getValidAccessToken();
       return true;
     } catch (e) {
-      if (e is AppError && e is NetworkError && (e.message.contains('401') || e.message.contains('403') || e.message.contains('400') || e.message.contains('invalid_grant'))) {
+      if (e is AppError &&
+          e is NetworkError &&
+          (e.message.contains('401') ||
+              e.message.contains('403') ||
+              e.message.contains('400') ||
+              e.message.contains('invalid_grant'))) {
         _knownDisconnected = true;
         await disconnect();
         return false;
@@ -328,13 +329,11 @@ class CrunchyrollAuthClient {
     _cachedAccessToken = null;
     _cachedExpiresAt = null;
     _knownDisconnected = true;
-    await Future.wait([
-      _storage.delete(_Keys.accessToken),
-      _storage.delete(_Keys.refreshToken),
-      _storage.delete(_Keys.expiresAt),
-      _storage.delete(_Keys.accountId),
-      _storage.delete(_Keys.profileId),
-    ]);
+    await _storage.delete(_Keys.accessToken);
+    await _storage.delete(_Keys.refreshToken);
+    await _storage.delete(_Keys.expiresAt);
+    await _storage.delete(_Keys.accountId);
+    await _storage.delete(_Keys.profileId);
   }
 
   // ── Private ────────────────────────────────────────────────────────────────
@@ -348,15 +347,16 @@ class CrunchyrollAuthClient {
     _cachedAccessToken = tokens.accessToken;
     _cachedExpiresAt = DateTime.tryParse(expiresAt);
 
-    await Future.wait([
-      _storage.write(_Keys.accessToken, tokens.accessToken),
-      if (tokens.refreshToken != null)
-        _storage.write(_Keys.refreshToken, tokens.refreshToken!),
-      _storage.write(_Keys.expiresAt, expiresAt),
-      if (tokens.accountId != null)
-        _storage.write(_Keys.accountId, tokens.accountId!),
-      if (tokens.profileId != null)
-        _storage.write(_Keys.profileId, tokens.profileId!),
-    ]);
+    await _storage.write(_Keys.accessToken, tokens.accessToken);
+    if (tokens.refreshToken != null) {
+      await _storage.write(_Keys.refreshToken, tokens.refreshToken!);
+    }
+    await _storage.write(_Keys.expiresAt, expiresAt);
+    if (tokens.accountId != null) {
+      await _storage.write(_Keys.accountId, tokens.accountId!);
+    }
+    if (tokens.profileId != null) {
+      await _storage.write(_Keys.profileId, tokens.profileId!);
+    }
   }
 }

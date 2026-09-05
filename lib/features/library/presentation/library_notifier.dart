@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
 import '../../../../data/di/database_providers.dart';
 import '../../media/di/media_providers.dart';
 import '../../media/domain/media.dart';
@@ -39,7 +40,10 @@ class LibraryNotifier extends Notifier<LibraryState> {
     final libraryDao = ref.read(appDatabaseProvider).libraryDao;
     final metadataRepo = ref.read(metadataRepositoryProvider);
 
-    final libraryItems = await libraryDao.getAllLibraryItems(limit: limit, offset: offset);
+    final libraryItems = await libraryDao.getAllLibraryItems(
+      limit: limit,
+      offset: offset,
+    );
     final results = <Media>[];
 
     for (final item in libraryItems) {
@@ -51,11 +55,11 @@ class LibraryNotifier extends Notifier<LibraryState> {
         final providerMediaId = internalId.substring(idx + 1);
 
         final resolved = await metadataRepo.getMedia(
-          providerId, 
-          providerMediaId, 
+          providerId,
+          providerMediaId,
           allowRefresh: false,
         );
-        
+
         if (resolved != null) {
           results.add(resolved);
         }
@@ -68,7 +72,7 @@ class LibraryNotifier extends Notifier<LibraryState> {
   Future<void> fetchNextPage() async {
     if (_isLoadingMore || !hasMore) return;
     if (state is! LibraryLoaded) return;
-    
+
     final currentItems = (state as LibraryLoaded).items;
     _isLoadingMore = true;
     try {
@@ -87,5 +91,4 @@ class LibraryNotifier extends Notifier<LibraryState> {
     state = const LibraryLoading();
     _load();
   }
-
 }

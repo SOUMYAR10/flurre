@@ -1,4 +1,5 @@
 import 'package:drift/drift.dart';
+
 import '../../../../core/error/app_error.dart';
 import '../../../../data/database/app_database.dart';
 import '../../../../data/database/daos/media_dao.dart';
@@ -69,7 +70,11 @@ class DriftMetadataRepository implements MetadataRepository {
   // ── Media lookup (cached read path) ───────────────────────────────────────
 
   @override
-  Future<Media?> getMedia(String providerId, String providerMediaId, {bool allowRefresh = true}) async {
+  Future<Media?> getMedia(
+    String providerId,
+    String providerMediaId, {
+    bool allowRefresh = true,
+  }) async {
     final internalId = internalIdOf(providerId, providerMediaId);
     final provider = registry.getMetadataProvider(providerId);
     if (provider == null) {
@@ -97,7 +102,7 @@ class DriftMetadataRepository implements MetadataRepository {
     // Prefer Crunchyroll if it exists in the canonical cluster
     const pref = ProviderPreference(
       primaryProviderId: 'crunchyroll',
-      secondaryProviderIds: ['anidb', 'anilist'],
+      secondaryProviderIds: ['anilist'],
     );
     final knownProviderIds = await _guardDb(
       () => mediaDao.getProviderIdsForEntity(
@@ -106,20 +111,26 @@ class DriftMetadataRepository implements MetadataRepository {
       ),
     );
     if (knownProviderIds.isNotEmpty) {
-      final sorted = List.of(knownProviderIds)..sort((a, b) {
-        final scoreA = a.provider == pref.primaryProviderId ? 0 
-                     : pref.secondaryProviderIds.contains(a.provider) ? pref.secondaryProviderIds.indexOf(a.provider) + 1 
-                     : 999;
-        final scoreB = b.provider == pref.primaryProviderId ? 0 
-                     : pref.secondaryProviderIds.contains(b.provider) ? pref.secondaryProviderIds.indexOf(b.provider) + 1 
-                     : 999;
-        return scoreA.compareTo(scoreB);
-      });
+      final sorted = List.of(knownProviderIds)
+        ..sort((a, b) {
+          final scoreA = a.provider == pref.primaryProviderId
+              ? 0
+              : pref.secondaryProviderIds.contains(a.provider)
+              ? pref.secondaryProviderIds.indexOf(a.provider) + 1
+              : 999;
+          final scoreB = b.provider == pref.primaryProviderId
+              ? 0
+              : pref.secondaryProviderIds.contains(b.provider)
+              ? pref.secondaryProviderIds.indexOf(b.provider) + 1
+              : 999;
+          return scoreA.compareTo(scoreB);
+        });
       fetchProviderId = sorted.first.provider;
       fetchProviderMediaId = sorted.first.providerSpecificId;
     }
 
-    final actualProvider = registry.getMetadataProvider(fetchProviderId) ?? provider;
+    final actualProvider =
+        registry.getMetadataProvider(fetchProviderId) ?? provider;
     final targetId = '$fetchProviderId:$fetchProviderMediaId';
 
     if (state == CacheState.stale) {
@@ -145,14 +156,19 @@ class DriftMetadataRepository implements MetadataRepository {
         // Treat media without a description as a placeholder needing a refresh,
         // because initial imports (like CR) only fetch the title and poster.
         // Also force refresh if the provider supports episodes but seasons are missing.
-        final hasEpisodesCapability = actualProvider.identity.capabilities.contains(ProviderCapability.episodes);
-        final isPlaceholder = cached.description == null || 
-                              cached.description!.isEmpty || 
-                              (hasEpisodesCapability && cached.seasons.isEmpty);
+        final hasEpisodesCapability = actualProvider.identity.capabilities
+            .contains(ProviderCapability.episodes);
+        final isPlaceholder =
+            cached.description == null ||
+            cached.description!.isEmpty ||
+            (hasEpisodesCapability && cached.seasons.isEmpty);
         if (!isPlaceholder) return cached;
         if (!allowRefresh) return cached;
         try {
-          final refreshed = await _fetchAndPersist(actualProvider, fetchProviderMediaId);
+          final refreshed = await _fetchAndPersist(
+            actualProvider,
+            fetchProviderMediaId,
+          );
           if (refreshed != null) return refreshed;
         } catch (_) {
           // If refresh fails, fallback to placeholder
@@ -190,13 +206,15 @@ class DriftMetadataRepository implements MetadataRepository {
         for (final resolved in resolvedList) {
           final canonicalId = resolved.media.id;
           for (final pid in resolved.media.providerIds) {
-            await mediaDao.upsertProviderId(ProviderIdsTableCompanion.insert(
-              entityType: 'media',
-              entityId: canonicalId,
-              provider: pid.provider,
-              providerSpecificId: pid.id,
-              url: Value(pid.url),
-            ));
+            await mediaDao.upsertProviderId(
+              ProviderIdsTableCompanion.insert(
+                entityType: 'media',
+                entityId: canonicalId,
+                provider: pid.provider,
+                providerSpecificId: pid.id,
+                url: Value(pid.url),
+              ),
+            );
           }
         }
       });
@@ -235,8 +253,9 @@ class DriftMetadataRepository implements MetadataRepository {
         ? provider as EpisodeMetadataProvider
         : null;
     if (episodeProvider != null &&
-        episodeProvider.identity.capabilities
-            .contains(ProviderCapability.episodes)) {
+        episodeProvider.identity.capabilities.contains(
+          ProviderCapability.episodes,
+        )) {
       try {
         episodes = await episodeProvider.getEpisodes(providerMediaId);
       } on AppError {
@@ -257,7 +276,9 @@ class DriftMetadataRepository implements MetadataRepository {
   ) async {
     try {
       await mediaDao.attachedDatabase.transaction(() async {
-        await mediaDao.upsertMedia(MediaMapper.toRow(media: media, cachedAt: now));
+        await mediaDao.upsertMedia(
+          MediaMapper.toRow(media: media, cachedAt: now),
+        );
 
         for (final row in MediaMapper.toProviderIdRows(
           mediaId: media.id,
@@ -269,14 +290,16 @@ class DriftMetadataRepository implements MetadataRepository {
         // Atomic replace prevents duplicate artwork rows across refreshes.
         await mediaDao.replaceArtworksForMedia(
           media.id,
-          MediaMapper.toArtworkRows(mediaId: media.id, artworks: media.artworks),
+          MediaMapper.toArtworkRows(
+            mediaId: media.id,
+            artworks: media.artworks,
+          ),
         );
 
         for (final season in media.seasons) {
-          await seasonDao.upsertSeason(SeasonMapper.toRow(
-            season: season,
-            cachedAt: now,
-          ));
+          await seasonDao.upsertSeason(
+            SeasonMapper.toRow(season: season, cachedAt: now),
+          );
           for (final row in SeasonMapper.toProviderIdRows(
             seasonId: season.id,
             providerIds: season.providerIds,
@@ -286,10 +309,9 @@ class DriftMetadataRepository implements MetadataRepository {
         }
 
         for (final episode in episodes) {
-          await seasonDao.upsertEpisode(EpisodeMapper.toRow(
-            episode: episode,
-            cachedAt: now,
-          ));
+          await seasonDao.upsertEpisode(
+            EpisodeMapper.toRow(episode: episode, cachedAt: now),
+          );
           for (final row in EpisodeMapper.toProviderIdRows(
             episodeId: episode.id,
             providerIds: episode.providerIds,
@@ -321,30 +343,46 @@ class DriftMetadataRepository implements MetadataRepository {
     final row = await _guardDb(() => mediaDao.getMediaById(internalId));
     if (row == null) return null;
 
-    final providerIdRows = await _guardDb(() => mediaDao
-        .getProviderIdsForEntity(entityType: 'media', entityId: internalId));
-    final artworkRows =
-        await _guardDb(() => mediaDao.getArtworksForMedia(internalId));
+    final providerIdRows = await _guardDb(
+      () => mediaDao.getProviderIdsForEntity(
+        entityType: 'media',
+        entityId: internalId,
+      ),
+    );
+    final artworkRows = await _guardDb(
+      () => mediaDao.getArtworksForMedia(internalId),
+    );
 
     final seasons = <Season>[];
-    for (final seasonRow
-        in await _guardDb(() => seasonDao.getSeasonsForMedia(internalId))) {
-      final seasonPidRows = await _guardDb(() => mediaDao
-          .getProviderIdsForEntity(entityType: 'season', entityId: seasonRow.id));
-      seasons.add(SeasonMapper.toDomain(data: seasonRow, providerIds: seasonPidRows));
+    for (final seasonRow in await _guardDb(
+      () => seasonDao.getSeasonsForMedia(internalId),
+    )) {
+      final seasonPidRows = await _guardDb(
+        () => mediaDao.getProviderIdsForEntity(
+          entityType: 'season',
+          entityId: seasonRow.id,
+        ),
+      );
+      seasons.add(
+        SeasonMapper.toDomain(data: seasonRow, providerIds: seasonPidRows),
+      );
     }
 
-    return _guardDb(() async => MediaMapper.toDomain(
-          data: row,
-          providerIds: providerIdRows,
-          artworks: artworkRows,
-          seasons: seasons,
-        ));
+    return _guardDb(
+      () async => MediaMapper.toDomain(
+        data: row,
+        providerIds: providerIdRows,
+        artworks: artworkRows,
+        seasons: seasons,
+      ),
+    );
   }
 
-
   @override
-  Future<void> invalidateCache(String providerId, String providerMediaId) async {
+  Future<void> invalidateCache(
+    String providerId,
+    String providerMediaId,
+  ) async {
     final internalId = internalIdOf(providerId, providerMediaId);
     final existingId = await _guardDb(
       () => mediaDao.getCanonicalId(providerId, providerMediaId),
@@ -353,14 +391,17 @@ class DriftMetadataRepository implements MetadataRepository {
 
     await _guardDb(() async {
       await metadataCacheDao.deleteCacheEntriesForEntity(
-        entityType: 'media', 
+        entityType: 'media',
         entityId: resolvedId,
       );
     });
   }
 
   @override
-  Future<List<Episode>> getEpisodes(String providerId, String providerMediaId) async {
+  Future<List<Episode>> getEpisodes(
+    String providerId,
+    String providerMediaId,
+  ) async {
     final provider = registry.getEpisodeMetadataProvider(providerId);
     if (provider != null) {
       try {
@@ -371,13 +412,22 @@ class DriftMetadataRepository implements MetadataRepository {
     // Fallback to cached
     try {
       final internalId = internalIdOf(providerId, providerMediaId);
-      final canonical = await _guardDb(() => mediaDao.getCanonicalId(providerId, providerMediaId));
+      final canonical = await _guardDb(
+        () => mediaDao.getCanonicalId(providerId, providerMediaId),
+      );
       final lookupId = canonical ?? internalId;
-      final rows = await _guardDb(() => seasonDao.getEpisodesForMedia(lookupId));
+      final rows = await _guardDb(
+        () => seasonDao.getEpisodesForMedia(lookupId),
+      );
       if (rows.isNotEmpty) {
         final episodes = <Episode>[];
         for (final row in rows) {
-          final pids = await _guardDb(() => mediaDao.getProviderIdsForEntity(entityType: 'episode', entityId: row.id));
+          final pids = await _guardDb(
+            () => mediaDao.getProviderIdsForEntity(
+              entityType: 'episode',
+              entityId: row.id,
+            ),
+          );
           episodes.add(EpisodeMapper.toDomain(data: row, providerIds: pids));
         }
         if (episodes.isNotEmpty) return episodes;
@@ -387,7 +437,10 @@ class DriftMetadataRepository implements MetadataRepository {
   }
 
   @override
-  Future<List<Episode>> getEpisodesForSeason(String providerId, String seasonId) async {
+  Future<List<Episode>> getEpisodesForSeason(
+    String providerId,
+    String seasonId,
+  ) async {
     final provider = registry.getEpisodeMetadataProvider(providerId);
     if (provider != null) {
       try {
@@ -398,11 +451,18 @@ class DriftMetadataRepository implements MetadataRepository {
     // Fallback to cached
     try {
       final internalSeasonId = '$providerId:$seasonId';
-      final rows = await _guardDb(() => seasonDao.getEpisodesForSeason(internalSeasonId));
+      final rows = await _guardDb(
+        () => seasonDao.getEpisodesForSeason(internalSeasonId),
+      );
       if (rows.isNotEmpty) {
         final episodes = <Episode>[];
         for (final row in rows) {
-          final pids = await _guardDb(() => mediaDao.getProviderIdsForEntity(entityType: 'episode', entityId: row.id));
+          final pids = await _guardDb(
+            () => mediaDao.getProviderIdsForEntity(
+              entityType: 'episode',
+              entityId: row.id,
+            ),
+          );
           episodes.add(EpisodeMapper.toDomain(data: row, providerIds: pids));
         }
         if (episodes.isNotEmpty) return episodes;
@@ -423,9 +483,16 @@ class DriftMetadataRepository implements MetadataRepository {
     // Fallback to cached
     try {
       final internalEpisodeId = '$providerId:$episodeId';
-      final row = await _guardDb(() => seasonDao.getEpisodeById(internalEpisodeId));
+      final row = await _guardDb(
+        () => seasonDao.getEpisodeById(internalEpisodeId),
+      );
       if (row != null) {
-        final pids = await _guardDb(() => mediaDao.getProviderIdsForEntity(entityType: 'episode', entityId: internalEpisodeId));
+        final pids = await _guardDb(
+          () => mediaDao.getProviderIdsForEntity(
+            entityType: 'episode',
+            entityId: internalEpisodeId,
+          ),
+        );
         return EpisodeMapper.toDomain(data: row, providerIds: pids);
       }
     } catch (_) {}
@@ -442,7 +509,11 @@ class DriftMetadataRepository implements MetadataRepository {
     } on AppError {
       rethrow;
     } catch (e, s) {
-      Error.throwWithStackTrace(DatabaseError('Database operation failed: $e'), s);
+      Error.throwWithStackTrace(
+        DatabaseError('Database operation failed: $e'),
+        s,
+      );
     }
   }
 }
+

@@ -13,13 +13,23 @@ import '../../media/domain/media.dart';
 /// and episode count when available. Only uses normalized domain data —
 /// no provider-specific information is displayed.
 class SearchResultCard extends StatelessWidget {
-  const SearchResultCard({super.key, required this.media, this.onTap});
+  const SearchResultCard({
+    super.key,
+    required this.media,
+    this.providerBadges = const {},
+    this.onTap,
+  });
 
   final Media media;
+  final Set<String> providerBadges;
   final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
+    final effectiveBadges = providerBadges.isNotEmpty
+        ? providerBadges
+        : media.providerIds.map((p) => p.provider).toSet();
+
     return GestureDetector(
       onTap: onTap,
       child: Container(
@@ -85,6 +95,20 @@ class SearchResultCard extends StatelessWidget {
                           ),
                       ],
                     ),
+
+                    // Provider provenance badges
+                    if (effectiveBadges.isNotEmpty) ...[
+                      const SizedBox(height: FlurreDimensions.spaceXS),
+                      Wrap(
+                        spacing: FlurreDimensions.spaceXXS,
+                        runSpacing: FlurreDimensions.spaceXXS,
+                        children: effectiveBadges
+                            .map(
+                              (p) => _ProviderBadge(label: _providerLabel(p)),
+                            )
+                            .toList(),
+                      ),
+                    ],
                   ],
                 ),
               ),
@@ -93,6 +117,21 @@ class SearchResultCard extends StatelessWidget {
         ),
       ),
     );
+  }
+
+  static String _providerLabel(String provider) {
+    switch (provider.toLowerCase()) {
+      case 'mal':
+        return 'MAL';
+      case 'anilist':
+        return 'AniList';
+      case 'tenrai':
+        return 'Tenrai';
+      case 'crunchyroll':
+        return 'CR';
+      default:
+        return provider.toUpperCase();
+    }
   }
 
   static String _formatStatus(MediaStatus status) {
@@ -161,3 +200,35 @@ class _MetadataChip extends StatelessWidget {
     );
   }
 }
+
+// ── Provider badge ────────────────────────────────────────────────────────────
+
+class _ProviderBadge extends StatelessWidget {
+  const _ProviderBadge({required this.label});
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: FlurreDimensions.spaceXS,
+        vertical: 1.5,
+      ),
+      decoration: BoxDecoration(
+        color: FlurreColors.surfaceElevated,
+        borderRadius: BorderRadius.circular(FlurreDimensions.radiusSM),
+        border: Border.all(color: FlurreColors.border, width: 0.8),
+      ),
+      child: Text(
+        label,
+        style: FlurreTextStyles.labelSmall.copyWith(
+          color: FlurreColors.textPrimary,
+          fontSize: 10,
+          fontWeight: FontWeight.w600,
+        ),
+      ),
+    );
+  }
+}
+

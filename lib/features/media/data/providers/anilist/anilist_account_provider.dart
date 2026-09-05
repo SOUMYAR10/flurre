@@ -8,22 +8,17 @@ import 'anilist_auth_client.dart';
 import 'anilist_client.dart';
 
 class AnilistAccountProvider implements AccountProvider {
-  AnilistAccountProvider({
-    required this.authClient,
-    required this.apiClient,
-  });
+  AnilistAccountProvider({required this.authClient, required this.apiClient});
 
   final AnilistAuthClient authClient;
   final AnilistClient apiClient;
 
   @override
   ProviderIdentity get identity => const ProviderIdentity(
-        providerId: 'anilist',
-        displayName: 'AniList',
-        capabilities: {
-          ProviderCapability.listRead,
-        },
-      );
+    providerId: 'anilist',
+    displayName: 'AniList',
+    capabilities: {ProviderCapability.listRead},
+  );
 
   @override
   bool get isAuthenticated {
@@ -31,7 +26,7 @@ class AnilistAccountProvider implements AccountProvider {
     // connected if we have a token (checked async). This getter is a flaw in the interface
     // for async token storage, but we can do a best-effort or let callers use `currentUser`.
     // Returning true optimistically, caller must handle null currentUser.
-    return true; 
+    return true;
   }
 
   @override
@@ -42,7 +37,7 @@ class AnilistAccountProvider implements AccountProvider {
     try {
       final viewer = await apiClient.getViewer(token);
       if (viewer == null) return null;
-      
+
       final avatarMap = viewer['avatar'] as Map<String, dynamic>?;
       final avatarUrl = avatarMap?['large'] as String?;
 
@@ -70,7 +65,7 @@ class AnilistAccountProvider implements AccountProvider {
   Future<List<MediaListEntry>> readWatchlist() async {
     final token = await authClient.getAccessToken();
     if (token == null) return const [];
-    
+
     final user = await currentUser;
     if (user == null) return const [];
     final userId = int.parse(user.userId);
@@ -80,7 +75,11 @@ class AnilistAccountProvider implements AccountProvider {
     bool hasNext = true;
 
     while (hasNext) {
-      final data = await apiClient.getMediaListCollection(userId, token, chunk: chunk);
+      final data = await apiClient.getMediaListCollection(
+        userId,
+        token,
+        chunk: chunk,
+      );
       if (data == null) break;
 
       hasNext = data['hasNextChunk'] == true;
@@ -93,38 +92,40 @@ class AnilistAccountProvider implements AccountProvider {
 
         for (final item in items) {
           if (item is! Map<String, dynamic>) continue;
-          
+
           final media = item['media'] as Map<String, dynamic>?;
           if (media == null) continue;
-          
+
           final mediaId = media['id'].toString();
           final titleObj = media['title'] as Map<String, dynamic>?;
           final title = titleObj?['romaji'] ?? titleObj?['english'] ?? mediaId;
-          
+
           final coverImageObj = media['coverImage'] as Map<String, dynamic>?;
           final posterUrl = coverImageObj?['large'] as String?;
 
           final statusStr = item['status'] as String?;
           final progress = item['progress'] as int? ?? 0;
           final score = (item['score'] as num?)?.toDouble() ?? 0.0;
-          
+
           final startedAtObj = item['startedAt'] as Map<String, dynamic>?;
           final completedAtObj = item['completedAt'] as Map<String, dynamic>?;
-          
+
           DateTime? startedAt = _parseDate(startedAtObj);
           DateTime? completedAt = _parseDate(completedAtObj);
-          
-          entries.add(MediaListEntry(
-            providerId: 'anilist',
-            providerMediaId: mediaId,
-            title: title as String,
-            status: _mapStatus(statusStr),
-            episodesWatched: progress,
-            score: score,
-            posterUrl: posterUrl,
-            startedAt: startedAt,
-            completedAt: completedAt,
-          ));
+
+          entries.add(
+            MediaListEntry(
+              providerId: 'anilist',
+              providerMediaId: mediaId,
+              title: title as String,
+              status: _mapStatus(statusStr),
+              episodesWatched: progress,
+              score: score,
+              posterUrl: posterUrl,
+              startedAt: startedAt,
+              completedAt: completedAt,
+            ),
+          );
         }
       }
       chunk++;
@@ -132,7 +133,7 @@ class AnilistAccountProvider implements AccountProvider {
 
     return entries;
   }
-  
+
   DateTime? _parseDate(Map<String, dynamic>? obj) {
     if (obj == null) return null;
     final y = obj['year'] as int?;

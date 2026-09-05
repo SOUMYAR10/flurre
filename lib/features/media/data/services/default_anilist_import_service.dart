@@ -28,7 +28,10 @@ class DefaultAnilistImportService implements AnilistImportService {
   }
 
   @override
-  Future<AnilistImportResult> importData(List<MediaListEntry> data, {bool overwrite = false}) async {
+  Future<AnilistImportResult> importData(
+    List<MediaListEntry> data, {
+    bool overwrite = false,
+  }) async {
     int importedWatchlist = 0;
     int importedEpisodes = 0;
     final errors = <String>[];
@@ -37,7 +40,10 @@ class DefaultAnilistImportService implements AnilistImportService {
       for (final entry in data) {
         try {
           if (libraryDao != null && mediaDao != null) {
-            final cid = await mediaDao!.getCanonicalId('anilist', entry.providerMediaId);
+            final cid = await mediaDao!.getCanonicalId(
+              'anilist',
+              entry.providerMediaId,
+            );
             final mediaId = cid ?? 'anilist:${entry.providerMediaId}';
 
             if (cid == null) {
@@ -53,7 +59,7 @@ class DefaultAnilistImportService implements AnilistImportService {
                   cachedAt: DateTime.now().toUtc(),
                 ),
               );
-              
+
               if (entry.posterUrl != null) {
                 await mediaDao!.insertArtwork(
                   ArtworksTableCompanion.insert(
@@ -71,12 +77,15 @@ class DefaultAnilistImportService implements AnilistImportService {
                   entityId: mediaId,
                   provider: 'anilist',
                   providerSpecificId: entry.providerMediaId,
-                  url: Value('https://anilist.co/anime/${entry.providerMediaId}'),
+                  url: Value(
+                    'https://anilist.co/anime/${entry.providerMediaId}',
+                  ),
                 ),
               );
             }
 
-            final isInWatchlist = entry.status == MediaListStatus.watching ||
+            final isInWatchlist =
+                entry.status == MediaListStatus.watching ||
                 entry.status == MediaListStatus.planning ||
                 entry.status == MediaListStatus.rewatching ||
                 entry.status == MediaListStatus.paused;
@@ -95,7 +104,9 @@ class DefaultAnilistImportService implements AnilistImportService {
             }
             importedWatchlist++;
 
-            if (watchProgressDao != null && entry.episodesWatched != null && entry.episodesWatched! > 0) {
+            if (watchProgressDao != null &&
+                entry.episodesWatched != null &&
+                entry.episodesWatched! > 0) {
               final ep = entry.episodesWatched!;
               await watchProgressDao!.upsertProgress(
                 WatchProgressTableCompanion.insert(

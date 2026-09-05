@@ -4,14 +4,16 @@ import '../../../../../features/media/domain/providers/episode_metadata_provider
 import '../../../../../features/media/domain/providers/metadata_provider.dart';
 import '../../../../../features/media/domain/providers/provider_identity.dart';
 import '../../../../../features/media/domain/provider_capability.dart';
+import '../../../../../features/media/domain/providers/account_provider.dart';
 import 'crunchyroll_client.dart';
 import 'crunchyroll_mapper.dart';
 
 class CrunchyrollMetadataProvider
     implements MetadataProvider, EpisodeMetadataProvider {
-  CrunchyrollMetadataProvider(this._client);
+  CrunchyrollMetadataProvider(this._client, this._accountProvider);
 
   final CrunchyrollClient _client;
+  final AccountProvider _accountProvider;
 
   @override
   ProviderIdentity get identity => const ProviderIdentity(
@@ -27,6 +29,9 @@ class CrunchyrollMetadataProvider
 
   @override
   Future<List<Media>> search(String query) async {
+    if (!_accountProvider.isAuthenticated) {
+      return [];
+    }
     final dtos = await _client.searchSeries(query);
     return dtos.map((dto) => CrunchyrollMapper.toMedia(dto, const [])).toList();
   }
@@ -53,7 +58,9 @@ class CrunchyrollMetadataProvider
     final episodes = <Episode>[];
     for (final season in seasons) {
       final eps = await _client.getEpisodes(season.id);
-      episodes.addAll(CrunchyrollMapper.toEpisodes(eps, fallbackSeasonId: season.id));
+      episodes.addAll(
+        CrunchyrollMapper.toEpisodes(eps, fallbackSeasonId: season.id),
+      );
     }
     return episodes;
   }

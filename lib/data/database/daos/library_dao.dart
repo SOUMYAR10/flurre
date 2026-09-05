@@ -7,19 +7,18 @@ part 'library_dao.g.dart';
 
 /// Data-access object for the user's library (watchlist + favorites).
 @DriftAccessor(tables: [LibraryItemsTable])
-class LibraryDao extends DatabaseAccessor<AppDatabase>
-    with _$LibraryDaoMixin {
+class LibraryDao extends DatabaseAccessor<AppDatabase> with _$LibraryDaoMixin {
   LibraryDao(super.db);
 
   Future<LibraryItemData?> getLibraryItem(String mediaId) {
-    return (select(libraryItemsTable)
-          ..where((t) => t.mediaId.equals(mediaId)))
-        .getSingleOrNull();
+    return (select(
+      libraryItemsTable,
+    )..where((t) => t.mediaId.equals(mediaId))).getSingleOrNull();
   }
 
   Future<List<LibraryItemData>> getAllLibraryItems({int? limit, int? offset}) {
     final query = select(libraryItemsTable)
-          ..orderBy([(t) => OrderingTerm.desc(t.addedAt)]);
+      ..orderBy([(t) => OrderingTerm.desc(t.addedAt)]);
     if (limit != null) {
       query.limit(limit, offset: offset);
     }
@@ -45,8 +44,8 @@ class LibraryDao extends DatabaseAccessor<AppDatabase>
   }
 
   Future<int> deleteLibraryItem(String mediaId) {
-    return (delete(libraryItemsTable)
-          ..where((t) => t.mediaId.equals(mediaId)))
-        .go();
+    return (delete(
+      libraryItemsTable,
+    )..where((t) => t.mediaId.equals(mediaId))).go();
   }
 }

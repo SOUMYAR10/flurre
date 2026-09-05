@@ -36,7 +36,9 @@ class MediaCard extends ConsumerWidget {
 
     final thumbHeight = width / FlurreDimensions.mediaCardAspectRatio;
     final posterUrl = _findPosterUrl(displayItem);
-    final firstGenre = displayItem.genres.isNotEmpty ? displayItem.genres.first : '';
+    final firstGenre = displayItem.genres.isNotEmpty
+        ? displayItem.genres.first
+        : '';
 
     return Semantics(
       label: displayItem.title,

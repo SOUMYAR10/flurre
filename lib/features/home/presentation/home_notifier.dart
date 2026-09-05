@@ -22,16 +22,18 @@ class HomeNotifier extends Notifier<HomeState> {
   Future<void> _load() async {
     try {
       final repo = ref.read(homeRepositoryProvider);
-      
+
       // Fire-and-forget sync for CR continue watching
       Future.microtask(() async {
         try {
-          final crAccount = ref.read(crunchyrollAccountProviderInstanceProvider);
+          final crAccount = ref.read(
+            crunchyrollAccountProviderInstanceProvider,
+          );
           if (crAccount.isAuthenticated) {
             final crService = ref.read(crunchyrollImportServiceProvider);
             final data = await crService.fetchData();
             final result = await crService.importData(
-              data, 
+              data,
               options: const CrunchyrollImportOptions(
                 includeHistory: true,
                 includeWatchlist: true,
@@ -40,7 +42,9 @@ class HomeNotifier extends Notifier<HomeState> {
                 includeCrunchylists: false,
               ),
             );
-            if (result.importedSeries > 0 || result.importedEpisodes > 0 || result.importedWatchlistItems > 0) {
+            if (result.importedSeries > 0 ||
+                result.importedEpisodes > 0 ||
+                result.importedWatchlistItems > 0) {
               // Update state with fresh lists
               final freshContinueWatching = await repo.getContinueWatching();
               final freshWatchlist = await repo.getWatchlist();

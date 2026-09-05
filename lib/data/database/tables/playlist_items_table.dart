@@ -13,10 +13,12 @@ class PlaylistItemsTable extends Table {
   IntColumn get id => integer().autoIncrement()();
 
   /// Reference to the playlist.
-  TextColumn get playlistId => text().references(PlaylistsTable, #id, onDelete: KeyAction.cascade)();
+  TextColumn get playlistId =>
+      text().references(PlaylistsTable, #id, onDelete: KeyAction.cascade)();
 
   /// Reference to the canonical media.
-  TextColumn get mediaId => text().references(MediaCacheTable, #id, onDelete: KeyAction.cascade)();
+  TextColumn get mediaId =>
+      text().references(MediaCacheTable, #id, onDelete: KeyAction.cascade)();
 
   /// 0-indexed position within the playlist, if ordered.
   IntColumn get position => integer()();

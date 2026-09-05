@@ -22,11 +22,11 @@ class NetworkImageView extends StatelessWidget {
     if (imageUrl == null || imageUrl!.isEmpty) {
       return _placeholder();
     }
-    
+
     return LayoutBuilder(
       builder: (context, constraints) {
         final dpr = MediaQuery.of(context).devicePixelRatio;
-        
+
         // Determine the display width. If 'width' is explicitly provided, use it.
         // Otherwise, use the layout constraint if it's finite.
         double? displayWidth = width;
@@ -38,7 +38,7 @@ class NetworkImageView extends StatelessWidget {
         if (displayHeight == null && constraints.maxHeight.isFinite) {
           displayHeight = constraints.maxHeight;
         }
-        
+
         // Only constrain if the image is actually constrained by the layout.
         // Cap to a safe minimum (400px width) to avoid blurry tiny thumbnails.
         // We ONLY set memCacheWidth to allow the image decoder to automatically

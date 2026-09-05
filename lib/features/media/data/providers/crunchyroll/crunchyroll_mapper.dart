@@ -137,7 +137,9 @@ abstract final class CrunchyrollMapper {
       durationSeconds: item.durationSeconds,
       completionState: state,
       lastWatchedAt: item.lastModified ?? DateTime.now().toUtc(),
-      episodeNumber: item.episodeNumber != null ? num.tryParse(item.episodeNumber!) : null,
+      episodeNumber: item.episodeNumber != null
+          ? num.tryParse(item.episodeNumber!)
+          : null,
       episodeTitle: item.episodeTitle,
       thumbnailUrl: item.thumbnail,
     );
@@ -213,9 +215,9 @@ abstract final class CrunchyrollMapper {
       seasons: seasons
           .where((s) {
             final lowerTitle = s.title?.toLowerCase() ?? '';
-            return !lowerTitle.contains(' dub)') && 
-                   !lowerTitle.contains('(dub)') && 
-                   !lowerTitle.endsWith(' dub');
+            return !lowerTitle.contains(' dub)') &&
+                !lowerTitle.contains('(dub)') &&
+                !lowerTitle.endsWith(' dub');
           })
           .map(
             (s) => Season(
@@ -242,7 +244,10 @@ abstract final class CrunchyrollMapper {
     );
   }
 
-  static List<Episode> toEpisodes(List<CrunchyrollEpisodeDto> dtos, {String? fallbackSeasonId}) {
+  static List<Episode> toEpisodes(
+    List<CrunchyrollEpisodeDto> dtos, {
+    String? fallbackSeasonId,
+  }) {
     return dtos.map((dto) {
       final thumb = _extractEpisodeThumbnail(dto.images);
       String sId = fallbackSeasonId ?? dto.seasonId;
